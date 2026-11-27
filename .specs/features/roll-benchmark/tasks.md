@@ -73,6 +73,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(bench): add frame metrics and report`
+**Status**: ✅ Complete
 
 ### T3: Run protocol
 
