@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useLayoutEffect } from 'react';
+import { Suspense, useCallback, useLayoutEffect, type ReactNode } from 'react';
 import { PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -89,7 +89,8 @@ function Table() {
   );
 }
 
-export function DiceScene() {
+/** `children` render inside the canvas (the benchmark puts its frame probe there). */
+export function DiceScene({ children }: { children?: ReactNode }) {
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 18, 0.001], fov: FOV, near: 5 }} gl={{ alpha: true }}>
       <Environment />
@@ -109,6 +110,7 @@ export function DiceScene() {
           <Table />
         </Physics>
       </Suspense>
+      {children}
     </Canvas>
   );
 }

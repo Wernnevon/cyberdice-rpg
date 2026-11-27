@@ -97,6 +97,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 **Tests**: none
 **Gate**: build
 **Commit**: `feat(bench): let a prebuilt roll play on the scene`
+**Status**: ✅ Complete
 
 ### T5: Benchmark page
 
