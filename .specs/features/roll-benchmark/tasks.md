@@ -134,6 +134,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 **Tests**: none
 **Gate**: build
 **Commit**: `feat(bench): add desktop runner`
+**Status**: ✅ Complete
 
 ### T8: Desktop baseline
 
