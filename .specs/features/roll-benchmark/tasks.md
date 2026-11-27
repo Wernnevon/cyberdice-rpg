@@ -85,6 +85,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 **Tests**: unit
 **Gate**: quick
 **Commit**: `feat(bench): add run protocol`
+**Status**: ✅ Complete
 
 ### T4: Entry points in the app
 
