@@ -122,6 +122,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 **Tests**: none
 **Gate**: build
 **Commit**: `build(bench): add bench build mode`
+**Status**: ✅ Complete
 
 ### T7: Desktop runner
 

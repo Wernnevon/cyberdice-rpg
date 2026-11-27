@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "bench:phone": "vite build --mode bench && echo 'No celular, abra o endereço Network abaixo + bench.html' && vite preview --mode bench --host",
     "test": "node --test src/**/*.test.ts",
     "icons": "pwa-assets-generator",
     "sounds": "node scripts/sounds.mjs"
