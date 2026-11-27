@@ -110,6 +110,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 **Tests**: none
 **Gate**: build
 **Commit**: `feat(bench): add benchmark page`
+**Status**: ✅ Complete
 
 ### T6: Bench build mode
 
