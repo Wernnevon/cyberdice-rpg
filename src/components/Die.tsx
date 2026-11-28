@@ -10,8 +10,8 @@ import { sound } from '../audio/engine';
 import { shakeBus, type ShakePush } from '../hooks/useShake';
 import { dieMaterial, pushHeld, type Combine } from '../utils/shakeGesture';
 import { contactImpact } from '../utils/sound';
+import { shouldReroll } from '../utils/rest';
 
-const FLAT = 0.95; // cos(~18°): below this the die is resting on an edge/corner -> reroll
 const FALLBACK_MS = 10000; // read anyway if the body never comes to rest
 // ponytail: rest detection knobs. Rapier's own sleep waits ~2s of stillness, which felt laggy,
 // so we read the face as soon as the die is visibly still for REST_S.
@@ -59,6 +59,7 @@ export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
   const theme = useTheme(); // looks only: never part of a key, so no die or body remounts
   const body = useRef<RapierRigidBody>(null);
   const done = useRef(false);
+  const rerolls = useRef(0);
 
   // Starts in the bottom strip (near the thumb); a button roll is thrown toward the top, a shake holds it there
   const [start] = useState(() => ({
@@ -93,7 +94,8 @@ export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
     const b = body.current;
     if (!b || done.current) return;
     const { value, tilt } = readValue(def, b.rotation());
-    if (tilt < FLAT && !force) {
+    if (!force && shouldReroll(tilt, rerolls.current)) {
+      rerolls.current++;
       b.setLinvel({ x: rand(-2, 2), y: 5, z: rand(-2, 2) }, true);
       b.setAngvel({ x: rand(-10, 10), y: rand(-10, 10), z: rand(-10, 10) }, true);
       return;
@@ -116,7 +118,7 @@ export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
       still.current += dt;
       if (still.current >= REST_S) {
         still.current = 0;
-        settle(); // flat -> report; cocked -> re-thrown and the counter starts over
+        settle(); // report, or throw a cocked die again (once) and start the counter over
       }
     } else still.current = 0;
   });

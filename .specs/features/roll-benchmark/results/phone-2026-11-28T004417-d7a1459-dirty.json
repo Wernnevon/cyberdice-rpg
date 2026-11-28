@@ -1,0 +1,81 @@
+{
+  "env": {
+    "date": "2026-11-28T00:44:17.770Z",
+    "commit": "d7a1459-dirty",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "renderer": "ANGLE (Qualcomm, Adreno (TM) 618, OpenGL ES 3.2)",
+    "viewport": {
+      "width": 392,
+      "height": 779
+    },
+    "dpr": 2.75,
+    "theme": "neon",
+    "cpuThrottle": "none"
+  },
+  "results": [
+    {
+      "id": "d4-10",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.799999997019768,
+        "p95": 20.900000005960464,
+        "worst": 41.29999999701977,
+        "fps": 58.528428093757675,
+        "slowPct": 1.875,
+        "durationMs": 2496.5,
+        "drawCalls": 151,
+        "triangles": 322,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d4-25",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.799999997019768,
+        "p95": 20.099999994039536,
+        "worst": 54.79999999701977,
+        "fps": 57.7190294654534,
+        "slowPct": 1.2345679012345678,
+        "durationMs": 3291.8999999910593,
+        "drawCalls": 376,
+        "triangles": 802,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d10-25",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.799999997019768,
+        "p95": 20,
+        "worst": 54.599999994039536,
+        "fps": 58.955998077060656,
+        "slowPct": 0.8583690987124464,
+        "durationMs": 3969.2000000029802,
+        "drawCalls": 326,
+        "triangles": 1502,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d12-25",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.700000002980232,
+        "p95": 19.700000002980232,
+        "worst": 61,
+        "fps": 58.881811748053785,
+        "slowPct": 0.7246376811594203,
+        "durationMs": 3550.6000000089407,
+        "drawCalls": 376,
+        "triangles": 2402,
+        "fallbackReads": 0
+      }
+    }
+  ]
+}

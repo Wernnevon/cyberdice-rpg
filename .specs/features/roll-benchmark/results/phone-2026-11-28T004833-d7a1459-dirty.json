@@ -1,0 +1,129 @@
+{
+  "env": {
+    "date": "2026-11-28T00:48:33.343Z",
+    "commit": "d7a1459-dirty",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "renderer": "ANGLE (Qualcomm, Adreno (TM) 618, OpenGL ES 3.2)",
+    "viewport": {
+      "width": 392,
+      "height": 779
+    },
+    "dpr": 2.75,
+    "theme": "neon",
+    "cpuThrottle": "none"
+  },
+  "results": [
+    {
+      "id": "d6-100",
+      "status": "fail",
+      "timedOut": false,
+      "metrics": {
+        "p50": 17.600000008940697,
+        "p95": 34.3999999910593,
+        "worst": 149.8999999910593,
+        "fps": 46.42538287205549,
+        "slowPct": 6.508875739644971,
+        "durationMs": 8850.800000011921,
+        "drawCalls": 901,
+        "triangles": 3602,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d10-50",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.700000002980232,
+        "p95": 23.5,
+        "worst": 107.59999999403954,
+        "fps": 56.663709469756135,
+        "slowPct": 2.0202020202020203,
+        "durationMs": 3895.9000000059605,
+        "drawCalls": 651,
+        "triangles": 3002,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d12-50",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.69999998807907,
+        "p95": 22.600000008940697,
+        "worst": 110,
+        "fps": 57.321841669024366,
+        "slowPct": 1.4285714285714286,
+        "durationMs": 5130.4000000059605,
+        "drawCalls": 751,
+        "triangles": 4802,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d20-25",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.700000002980232,
+        "p95": 19.400000005960464,
+        "worst": 86.30000001192093,
+        "fps": 57.65776206771614,
+        "slowPct": 1.5075376884422111,
+        "durationMs": 3468,
+        "drawCalls": 576,
+        "triangles": 2002,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d20-50",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 17.899999991059303,
+        "p95": 31.5,
+        "worst": 170,
+        "fps": 46.71652494621453,
+        "slowPct": 3.404255319148936,
+        "durationMs": 4911.29999999702,
+        "drawCalls": 1151,
+        "triangles": 4002,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d20-100",
+      "status": "fail",
+      "timedOut": false,
+      "metrics": {
+        "p50": 40.20000000298023,
+        "p95": 69.1000000089407,
+        "worst": 367,
+        "fps": 20.50297729406322,
+        "slowPct": 99.54128440366972,
+        "durationMs": 9758.79999999702,
+        "drawCalls": 2301,
+        "triangles": 8002,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "mixed-100",
+      "status": "fail",
+      "timedOut": false,
+      "metrics": {
+        "p50": 28.200000002980232,
+        "p95": 46.599999994039536,
+        "worst": 204.79999999701977,
+        "fps": 29.473908488793963,
+        "slowPct": 29.518072289156628,
+        "durationMs": 6757.70000000298,
+        "drawCalls": 1425,
+        "triangles": 5538,
+        "fallbackReads": 0
+      }
+    }
+  ]
+}
