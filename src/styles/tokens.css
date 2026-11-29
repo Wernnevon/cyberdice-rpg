@@ -124,6 +124,16 @@ button:disabled {
   outline-offset: 3px;
 }
 
+/* Read by screen readers only. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Skewed label, the signature element. */
 .tag {
   display: inline-block;

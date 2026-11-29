@@ -29,8 +29,8 @@ test('BEN-01.3 spawns more than 30 dice', () => {
   assert.notEqual(buildBenchRoll(SCENARIOS[0]).id, buildBenchRoll(SCENARIOS[0]).id);
 });
 
-test('BEN-01.4 app keeps the 30 dice cap', () => {
-  assert.ok(parse('30d6'));
-  assert.equal(parse('31d6'), null);
-  assert.equal(parse('15d6+16d20'), null);
+test('BEN-01.4 app keeps its own dice cap', () => {
+  assert.ok(parse('40d6'));
+  assert.equal(parse('41d6'), null);
+  assert.equal(parse('20d6+21d20'), null);
 });

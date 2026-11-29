@@ -1,7 +1,7 @@
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
 import type { Sides } from '../types/dice';
 import { t } from '../i18n/t';
-import { SIDES } from '../utils/dice';
+import { bodyCount, canAdd, countBodies, MAX_BODIES, parseSyntax, SIDES } from '../utils/dice';
 import { pretty } from '../utils/format';
 import { bodyColor } from '../utils/themes';
 import { useTheme } from '../utils/themeStore';
@@ -24,14 +24,13 @@ type Props = {
   onRoll: () => void;
 };
 
-const MAX_PER_DIE = 10;
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 
 export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCounts, onMod, onClearCustom, onFormula, onRoll }: Props) {
   const theme = useTheme();
   // functional update: fast double taps must both count
   const bump = (sides: Sides, delta: number) =>
-    onCounts((c) => ({ ...c, [sides]: Math.max(0, Math.min(MAX_PER_DIE, (c[sides] ?? 0) + delta)) }));
+    onCounts((c) => (delta > 0 && !canAdd(c, sides) ? c : { ...c, [sides]: Math.max(0, (c[sides] ?? 0) + delta) }));
   const add = (sides: Sides) => {
     if (custom) {
       onClearCustom();
@@ -40,6 +39,12 @@ export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCoun
   };
   const chips = SIDES.filter((n) => counts[n]);
   const ready = !!notation;
+  const typed = custom ? parseSyntax(custom) : null;
+  const used = typed ? bodyCount(typed) : countBodies(counts);
+  // why some die button is off; a typed formula is replaced by the next tap, so it blocks nothing
+  const full = used >= MAX_BODIES;
+  const blocked = custom ? null : full ? t('limitFull') : !canAdd(counts, 100) ? t('limitPct') : null;
+  const reason = !blocked ? '' : full ? t('limitFullReason', { n: used, max: MAX_BODIES }) : t('limitPctReason');
 
   return (
     <section className={s.tray} aria-label={t('formula')}>
@@ -79,6 +84,17 @@ export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCoun
         ) : (
           <span className={s.none}>{t('noneSelected')}</span>
         )}
+        <p className={s.count} data-full={used >= MAX_BODIES} aria-live="polite">
+          <strong aria-hidden="true">
+            {used}/{MAX_BODIES}
+          </strong>
+          <span className="srOnly">{t('diceUsed', { n: used, max: MAX_BODIES })}</span>
+          {blocked && <span aria-hidden="true">{blocked}</span>}
+        </p>
+        {/* outside the live region, or the reason would be announced on top of the count */}
+        <span id="dice-limit-reason" className="srOnly">
+          {reason}
+        </span>
       </div>
 
       <div className={s.grid}>
@@ -91,6 +107,9 @@ export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCoun
               data-on={c > 0}
               style={{ '--c': bodyColor(theme, n) } as CSSProperties}
               onClick={() => add(n)}
+              // not `disabled`: that drops keyboard focus on the tap that fills the table. bump ignores the tap
+              aria-disabled={!custom && !canAdd(counts, n)}
+              aria-describedby={!custom && !canAdd(counts, n) ? 'dice-limit-reason' : undefined}
               aria-label={t('add', { die: `d${n}` })}
             >
               <DieIcon sides={n} size={36} />

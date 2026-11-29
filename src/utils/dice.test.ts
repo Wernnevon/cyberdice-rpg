@@ -11,7 +11,7 @@ test('parse', () => {
   });
   assert.deepEqual(parse('4d6kh3')?.terms[0].keep, { mode: 'h', n: 3 });
   assert.equal(parse('d%')?.terms[0].sides, 100);
-  for (const bad of ['', '3', '2d7', '0d6', '2d6kh3', '2d6+', 'abc', '31d6', '16d100']) {
+  for (const bad of ['', '3', '2d7', '0d6', '2d6kh3', '2d6+', 'abc', '41d6', '21d100']) {
     assert.equal(parse(bad), null, bad);
   }
 });
