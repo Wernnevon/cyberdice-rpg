@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Euler, Quaternion, Vector3 } from 'three';
-import { getDie, randomQuaternion, readValue } from './geometry.ts';
+import { atlasSize, drawAtlas, getDie, randomQuaternion, readValue, type Atlas } from './geometry.ts';
 import { themeStore } from './themeStore.ts';
 import { THEMES } from './themes.ts';
 
@@ -57,6 +57,38 @@ test('C33 every face has uvs in range', () => {
   }
 });
 
+/** Draws the atlas on a canvas that records where each text lands: text -> top-left of its 128px square. */
+function drawnAt(atlas: Atlas) {
+  const at = new Map<string, [number, number]>();
+  const stack: [number, number][] = [];
+  let origin: [number, number] = [0, 0];
+  const ctx = {
+    save: () => stack.push(origin),
+    restore: () => (origin = stack.pop()!),
+    translate: (x: number, y: number) => (origin = [origin[0] + x, origin[1] + y]),
+    fillText: (text: string) => at.set(text, origin),
+    clearRect() {}, beginPath() {}, rect() {}, clip() {}, strokeText() {},
+  };
+  drawAtlas({ ...atlasSize(atlas), getContext: () => ctx } as unknown as HTMLCanvasElement, atlas, THEMES[0]);
+  return at;
+}
+
+test('numbers keep a transparent margin in the atlas, so a shrunk texture does not bleed a neighbor in', () => {
+  for (const sides of [4, 6, 8, 10, 12, 20] as const) {
+    const { atlas } = getDie(sides);
+    const { width, height } = atlasSize(atlas);
+    const squares = [...drawnAt(atlas).values()];
+    assert.equal(squares.length, atlas.texts.length, `d${sides}`);
+    for (const [i, [x, y]] of squares.entries()) {
+      assert.ok(x >= 16 && y >= 16 && x + 128 <= width - 16 && y + 128 <= height - 16, `d${sides} text ${i} touches the border`);
+      for (const [ox, oy] of squares.slice(i + 1)) {
+        const gap = Math.max(Math.abs(x - ox), Math.abs(y - oy)) - 128;
+        assert.ok(gap >= 32, `d${sides} squares ${gap}px apart`);
+      }
+    }
+  }
+});
+
 test('all numbers of a die are one geometry, each where its label says', () => {
   const dice = [[4], [6], [8], [10], [12], [20], [10, 'tens'], [10, 'units']] as const;
   for (const [sides, role] of dice) {
@@ -79,13 +111,12 @@ test('all numbers of a die are one geometry, each where its label says', () => {
         assert.ok(actual.distanceTo(expected) < 1e-5, `${name} label ${i} corner ${j}`);
       });
 
-      // its uvs cover exactly the cell of its own text, upright (canvas row 0 is at v = 1)
-      const cell = atlas.texts.indexOf(l.text);
-      const [col, row] = [cell % atlas.cols, Math.floor(cell / atlas.cols)];
-      const [left, right] = [col / atlas.cols, (col + 1) / atlas.cols];
-      const [top, bottom] = [1 - row / atlas.rows, 1 - (row + 1) / atlas.rows];
-      [[left, top], [right, top], [left, bottom], [right, bottom]].forEach(([u, v], j) => {
-        assert.ok(Math.abs(uv.getX(i * 4 + j) - u) < 1e-6 && Math.abs(uv.getY(i * 4 + j) - v) < 1e-6, `${name} label ${i} uv ${j}`);
+      // its uvs show exactly the 128px square where its own text is drawn, upright (canvas row 0 is at v = 1)
+      const { width, height } = atlasSize(atlas);
+      const [x, y] = drawnAt(atlas).get(l.text)!;
+      [[x, y], [x + 128, y], [x, y + 128], [x + 128, y + 128]].forEach(([px, py], j) => {
+        const [atX, atY] = [uv.getX(i * 4 + j) * width, (1 - uv.getY(i * 4 + j)) * height];
+        assert.ok(Math.abs(atX - px) < 1e-3 && Math.abs(atY - py) < 1e-3, `${name} label ${i} uv ${j}: ${atX},${atY}`);
       });
     });
   }
