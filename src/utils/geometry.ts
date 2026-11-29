@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DieSpec } from '../types/dice';
 import type { Theme } from './themes.ts';
 
@@ -7,6 +8,9 @@ type Role = DieSpec['role'];
 
 export type Label = { position: THREE.Vector3; quaternion: THREE.Quaternion; text: string; size: number };
 
+/** Every different number of a die, laid out as a grid in one texture. */
+export type Atlas = { texts: string[]; cols: number; rows: number };
+
 export type DieDef = {
   geometry: THREE.BufferGeometry;
   hull: Float32Array; // collider points
@@ -14,6 +18,9 @@ export type DieDef = {
   /** Directions read against world up: face normals, or vertex dirs for d4. */
   readouts: { dir: THREE.Vector3; value: number }[];
   labels: Label[];
+  /** All the labels as one geometry, so a die's numbers cost a single draw call. */
+  labelGeometry: THREE.BufferGeometry;
+  atlas: Atlas;
 };
 
 const SIZE = 0.7;
@@ -128,6 +135,30 @@ function fmt(value: number, sides: Sides, role: Role) {
   return sides >= 6 && (value === 6 || value === 9) ? `${value}.` : String(value);
 }
 
+function labelAtlas(labels: Label[]): Atlas {
+  const texts = [...new Set(labels.map((l) => l.text))];
+  const cols = Math.ceil(Math.sqrt(texts.length));
+  return { texts, cols, rows: Math.ceil(texts.length / cols) };
+}
+
+/** One quad per label, in label order, each with the uvs of its text's cell. */
+function mergeLabels(labels: Label[], { texts, cols, rows }: Atlas) {
+  const quads = labels.map((l) => {
+    const quad = new THREE.PlaneGeometry(l.size, l.size);
+    quad.applyMatrix4(new THREE.Matrix4().compose(l.position, l.quaternion, new THREE.Vector3(1, 1, 1)));
+    const cell = texts.indexOf(l.text);
+    const col = cell % cols;
+    const row = Math.floor(cell / cols);
+    const uv = quad.getAttribute('uv');
+    // canvas row 0 is the top of the texture, where v = 1
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (col + uv.getX(i)) / cols, 1 - (row + 1 - uv.getY(i)) / rows);
+    return quad;
+  });
+  const merged = mergeGeometries(quads);
+  quads.forEach((q) => q.dispose());
+  return merged;
+}
+
 const cache = new Map<string, DieDef>();
 
 export function getDie(sides: Sides, role?: Role): DieDef {
@@ -166,12 +197,15 @@ export function getDie(sides: Sides, role?: Role): DieDef {
     });
   }
 
+  const atlas = labelAtlas(labels);
   const def: DieDef = {
     geometry,
     hull: geometry.getAttribute('position').array as Float32Array,
     edges: new THREE.EdgesGeometry(geometry, 20),
     readouts,
     labels,
+    labelGeometry: mergeLabels(labels, atlas),
+    atlas,
   };
   cache.set(key, def);
   return def;
@@ -200,26 +234,36 @@ export function readValue(def: DieDef, rotation: THREE.QuaternionLike) {
   return best;
 }
 
-type LabelEntry = { tex: THREE.CanvasTexture; text: string; theme: Theme };
+type LabelEntry = { tex: THREE.CanvasTexture; atlas: Atlas; theme: Theme };
 const textures = new Map<string, LabelEntry>();
 const requestedFonts = new Set<string>();
+const CELL = 128;
 
-function draw(c: HTMLCanvasElement, text: string, theme: Theme) {
+function draw(c: HTMLCanvasElement, { texts, cols }: Atlas, theme: Theme) {
   const ctx = c.getContext('2d')!;
   ctx.clearRect(0, 0, c.width, c.height);
-  ctx.font = `${text.length > 2 ? 54 : 76}px '${theme.font}', system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = theme.label.outline;
-  ctx.strokeText(text, 64, 66);
-  ctx.fillStyle = theme.label.fill;
-  ctx.fillText(text, 64, 66);
-  // thickens thin serif glyphs: some bundled fonts, like Cinzel, only come in 400
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = theme.label.fill;
-  ctx.strokeText(text, 64, 66);
+  texts.forEach((text, i) => {
+    ctx.save();
+    ctx.translate((i % cols) * CELL, Math.floor(i / cols) * CELL);
+    // a wide glyph must not spill into its neighbor's cell
+    ctx.beginPath();
+    ctx.rect(0, 0, CELL, CELL);
+    ctx.clip();
+    ctx.font = `${text.length > 2 ? 54 : 76}px '${theme.font}', system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = theme.label.outline;
+    ctx.strokeText(text, 64, 66);
+    ctx.fillStyle = theme.label.fill;
+    ctx.fillText(text, 64, 66);
+    // thickens thin serif glyphs: some bundled fonts, like Cinzel, only come in 400
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = theme.label.fill;
+    ctx.strokeText(text, 64, 66);
+    ctx.restore();
+  });
 }
 
 // Canvas text doesn't wait for web fonts: redraw the labels using a font once it arrives.
@@ -228,9 +272,9 @@ function requestFont(font: string) {
   requestedFonts.add(font);
   document.fonts?.load(`76px '${font}'`).then(
     () => {
-      for (const { tex, text, theme } of textures.values()) {
+      for (const { tex, atlas, theme } of textures.values()) {
         if (theme.font !== font) continue;
-        draw(tex.image as HTMLCanvasElement, text, theme);
+        draw(tex.image as HTMLCanvasElement, atlas, theme);
         tex.needsUpdate = true;
       }
     },
@@ -238,17 +282,18 @@ function requestFont(font: string) {
   );
 }
 
-export function labelTexture(text: string, theme: Theme) {
-  const key = `${theme.id}:${text}`;
+export function labelTexture(atlas: Atlas, theme: Theme) {
+  const key = `${theme.id}:${atlas.texts.join()}`;
   let entry = textures.get(key);
   if (!entry) {
     const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    draw(c, text, theme);
+    c.width = atlas.cols * CELL;
+    c.height = atlas.rows * CELL;
+    draw(c, atlas, theme);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace; // without it dark fills render lifted
     tex.anisotropy = 4;
-    textures.set(key, (entry = { tex, text, theme }));
+    textures.set(key, (entry = { tex, atlas, theme }));
     requestFont(theme.font);
   }
   return entry.tex;
