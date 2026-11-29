@@ -189,12 +189,9 @@ export function Die({ spec, index, count, phase, arena, open, onSettle, onUnsett
         <lineBasicMaterial color={theme.edge} />
       </lineSegments>
       {/* renderOrder: numbers draw after a transparent (glass) body */}
-      {def.labels.map((l, i) => (
-        <mesh key={i} position={l.position} quaternion={l.quaternion} renderOrder={1}>
-          <planeGeometry args={[l.size, l.size]} />
-          <meshBasicMaterial map={labelTexture(l.text, theme)} transparent depthWrite={false} />
-        </mesh>
-      ))}
+      <mesh geometry={def.labelGeometry} renderOrder={1}>
+        <meshBasicMaterial map={labelTexture(def.atlas, theme)} transparent depthWrite={false} />
+      </mesh>
     </RigidBody>
   );
 }
