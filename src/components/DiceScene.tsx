@@ -40,7 +40,7 @@ function Environment() {
 }
 
 function Table() {
-  const { state, settle } = useRoll();
+  const { state, settle, unsettle } = useRoll();
   const size = useThree((s) => s.size);
   const camera = useThree((s) => s.camera);
   const aspect = size.width / Math.max(size.height, 1);
@@ -61,6 +61,8 @@ function Table() {
   const held = state.shaking; // dice held while the phone is shaken (SHA-01)
   const shown = held ?? active;
   const onSettle = useCallback((dieId: string, value: number) => active && settle(active.id, dieId, value), [active, settle]);
+  const onUnsettle = useCallback((dieId: string) => active && unsettle(active.id, dieId), [active, unsettle]);
+  const open = !!active && Object.keys(active.values).length < active.dice.length; // some die still unread
 
   return (
     <>
@@ -83,7 +85,7 @@ function Table() {
         </RigidBody>
       )}
       {shown?.dice.map((d, i) => (
-        <Die key={d.id} spec={d} index={i} count={shown.dice.length} phase={held ? 'hold' : 'thrown'} arena={{ w: aw, h: ah }} onSettle={onSettle} />
+        <Die key={d.id} spec={d} index={i} count={shown.dice.length} phase={held ? 'hold' : 'thrown'} arena={{ w: aw, h: ah }} open={open} onSettle={onSettle} onUnsettle={onUnsettle} />
       ))}
     </>
   );

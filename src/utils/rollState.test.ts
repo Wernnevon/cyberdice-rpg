@@ -120,3 +120,34 @@ test('SHA-03.2 throwing the held dice launches their roll id and keeps their die
   assert.equal(throwHeld(s.shaking, (id) => launched.push(id)), null, 'nothing held: no throw, no whoosh');
   assert.equal(launched.length, 1);
 });
+
+test('a die that moves before the result closes loses its value and is read again', () => {
+  const a = make('2d6');
+  const [first, second] = a.dice.map((d) => d.id);
+  const settled = (dieId: string, value: number) => ({ type: 'settled', rollId: a.id, dieId, value }) as const;
+  let s = rollReducer(initialRollState, { type: 'roll', active: a });
+  s = rollReducer(s, settled(first, 2));
+  s = rollReducer(s, { type: 'unsettled', rollId: a.id, dieId: first });
+  assert.deepEqual(s.active!.values, {});
+  // the other die alone does not close the roll
+  s = rollReducer(s, settled(second, 3));
+  assert.equal(s.history.length, 0);
+  s = rollReducer(s, settled(first, 5));
+  assert.equal(s.history[0].total, 8);
+});
+
+test('a closed result never changes, even after the history is cleared', () => {
+  let s = landed('2d6');
+  const a = s.active!;
+  const unsettle = { type: 'unsettled', rollId: a.id, dieId: a.dice[0].id } as const;
+  assert.equal(rollReducer(s, unsettle), s);
+  s = rollReducer(s, { type: 'clear' });
+  assert.equal(rollReducer(s, unsettle), s);
+});
+
+test('unsettling an unread die or another roll changes nothing', () => {
+  const a = make('2d6');
+  const s = rollReducer(initialRollState, { type: 'roll', active: a });
+  assert.equal(rollReducer(s, { type: 'unsettled', rollId: a.id, dieId: a.dice[0].id }), s);
+  assert.equal(rollReducer(s, { type: 'unsettled', rollId: 'old', dieId: a.dice[0].id }), s);
+});
