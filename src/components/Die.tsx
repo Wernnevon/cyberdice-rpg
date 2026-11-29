@@ -11,13 +11,11 @@ import { shakeBus, type ShakePush } from '../hooks/useShake';
 import { dieMaterial, pushHeld, type Combine } from '../utils/shakeGesture';
 import { contactImpact } from '../utils/sound';
 import { CEILING, rescue } from '../utils/framing';
-import { shouldReroll } from '../utils/rest';
+import { isMoving, shouldReread, shouldReroll } from '../utils/rest';
 
 const FALLBACK_MS = 10000; // read anyway if the body never comes to rest
-// ponytail: rest detection knobs. Rapier's own sleep waits ~2s of stillness, which felt laggy,
-// so we read the face as soon as the die is visibly still for REST_S.
-const REST_LIN = 0.1; // m/s
-const REST_ANG = 0.2; // rad/s
+// ponytail: rest detection knob. Rapier's own sleep waits ~2s of stillness, which felt laggy,
+// so we read the face as soon as the die is visibly still for REST_S (speeds in utils/rest).
 const REST_S = 0.15;
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -53,14 +51,15 @@ function BodyMaterial({ theme, color }: { theme: Theme; color: string }) {
 /** `hold`: pushed by the shake, never read. `thrown`: falls with its inertia (button roll: flies to the top) and is read. */
 export type Phase = 'hold' | 'thrown';
 
-type Props = { spec: DieSpec; index: number; count: number; phase: Phase; arena: { w: number; h: number }; onSettle: (dieId: string, value: number) => void };
+type Props = { spec: DieSpec; index: number; count: number; phase: Phase; arena: { w: number; h: number }; open: boolean; onSettle: (dieId: string, value: number) => void; onUnsettle: (dieId: string) => void };
 
-export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
+export function Die({ spec, index, count, phase, arena, open, onSettle, onUnsettle }: Props) {
   const def = useMemo(() => getDie(spec.sides, spec.role), [spec.sides, spec.role]);
   const theme = useTheme(); // looks only: never part of a key, so no die or body remounts
   const body = useRef<RapierRigidBody>(null);
   const done = useRef(false);
   const rerolls = useRef(0);
+  const timedOut = useRef(false);
 
   // Starts in the bottom strip (near the thumb); a button roll is thrown toward the top, a shake holds it there
   const [start] = useState(() => ({
@@ -107,7 +106,7 @@ export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
     const b = body.current;
     if (!b || done.current) return;
     const { value, tilt } = readValue(def, b.rotation());
-    if (!force && shouldReroll(tilt, rerolls.current)) {
+    if (!force && shouldReroll(tilt, rerolls.current, open)) {
       rerolls.current++;
       b.setLinvel({ x: rand(-2, 2), y: 5, z: rand(-2, 2) }, true);
       b.setAngvel({ x: rand(-10, 10), y: rand(-10, 10), z: rand(-10, 10) }, true);
@@ -125,9 +124,18 @@ export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
     if (!b) return;
     const v = b.linvel();
     lastSpeed.current = Math.hypot(v.x, v.y, v.z);
-    if (done.current || !thrown) return; // held dice are never read
+    if (!thrown) return; // held dice are never read
     const w = b.angvel();
-    if (lastSpeed.current < REST_LIN && Math.hypot(w.x, w.y, w.z) < REST_ANG) {
+    const moving = isMoving(lastSpeed.current, Math.hypot(w.x, w.y, w.z));
+    if (done.current) {
+      if (shouldReread({ open, timedOut: timedOut.current, moving })) {
+        done.current = false;
+        still.current = 0;
+        onUnsettle(spec.id);
+      }
+      return;
+    }
+    if (!moving) {
       still.current += dt;
       if (still.current >= REST_S) {
         still.current = 0;
@@ -142,7 +150,10 @@ export function Die({ spec, index, count, phase, arena, onSettle }: Props) {
   });
   useEffect(() => {
     if (!thrown) return;
-    const t = setTimeout(() => settleRef.current(true), FALLBACK_MS);
+    const t = setTimeout(() => {
+      timedOut.current = true; // read dice too: from here on no value is taken back
+      settleRef.current(true);
+    }, FALLBACK_MS);
     return () => clearTimeout(t);
   }, [thrown]);
 

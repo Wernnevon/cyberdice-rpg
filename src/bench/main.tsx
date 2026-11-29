@@ -32,7 +32,7 @@ for (const { font } of THEMES) document.fonts?.load(`16px '${font}'`).catch(() =
 const bench: { renderer: string; report: Report | null; error: string | null } = { renderer: '', report: null, error: null };
 Object.assign(window, { __bench: bench });
 
-type Recording = Sample & { rollId: string; start: number; hidden: boolean; seen: Set<string>; finish: (sample: Sample) => void };
+type Recording = Sample & { rollId: string; start: number; hidden: boolean; seen: Map<string, number>; finish: (sample: Sample) => void };
 let recording: Recording | null = null;
 
 document.addEventListener('visibilitychange', () => {
@@ -87,14 +87,13 @@ function Bench() {
     const r = recording;
     if (!r || !active || active.id !== r.rollId) return;
     const t = performance.now() - r.start;
-    for (const id of Object.keys(active.values)) {
-      if (r.seen.has(id)) continue;
-      r.seen.add(id);
-      r.readTimes.push(t);
-    }
+    // a die can lose its value and be read again: keep the time of the value that counted
+    for (const id of r.seen.keys()) if (active.values[id] === undefined) r.seen.delete(id);
+    for (const id of Object.keys(active.values)) if (!r.seen.has(id)) r.seen.set(id, t);
     if (r.seen.size === active.dice.length && r.frames.length) {
       recording = null;
-      const { frames, drawCalls, triangles, readTimes } = r;
+      const { frames, drawCalls, triangles } = r;
+      const readTimes = [...r.seen.values()];
       r.finish({ frames, drawCalls, triangles, readTimes, durationMs: t });
     }
   }, [active]);
@@ -109,7 +108,7 @@ function Bench() {
     let finish: Recording['finish'] = () => {};
     const done = new Promise<Sample>((r) => (finish = r));
     const mine: Recording = {
-      rollId: next.id, start: performance.now(), hidden: false, seen: new Set(), finish,
+      rollId: next.id, start: performance.now(), hidden: false, seen: new Map(), finish,
       frames: [], drawCalls: 0, triangles: 0, readTimes: [], durationMs: 0,
     };
     recording = mine;
