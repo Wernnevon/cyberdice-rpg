@@ -105,11 +105,15 @@
   transition: transform 0.08s;
 }
 
-.tile:disabled > :not(.badge) {
+.tile[aria-disabled='true'] > :not(.badge) {
   opacity: 0.35;
 }
 
-.tile:active:not(:disabled) {
+.tile[aria-disabled='true'] {
+  cursor: default;
+}
+
+.tile:active:not([aria-disabled='true']) {
   transform: scale(0.94);
 }
 

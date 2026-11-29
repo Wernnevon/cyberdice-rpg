@@ -42,7 +42,9 @@ export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCoun
   const typed = custom ? parseSyntax(custom) : null;
   const used = typed ? bodyCount(typed) : countBodies(counts);
   // why some die button is off; a typed formula is replaced by the next tap, so it blocks nothing
-  const blocked = custom ? null : used >= MAX_BODIES ? t('limitFull') : !canAdd(counts, 100) ? t('limitPct') : null;
+  const full = used >= MAX_BODIES;
+  const blocked = custom ? null : full ? t('limitFull') : !canAdd(counts, 100) ? t('limitPct') : null;
+  const reason = !blocked ? '' : full ? t('limitFullReason', { n: used, max: MAX_BODIES }) : t('limitPctReason');
 
   return (
     <section className={s.tray} aria-label={t('formula')}>
@@ -87,8 +89,12 @@ export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCoun
             {used}/{MAX_BODIES}
           </strong>
           <span className="srOnly">{t('diceUsed', { n: used, max: MAX_BODIES })}</span>
-          {blocked && <span id="dice-limit-reason">{blocked}</span>}
+          {blocked && <span aria-hidden="true">{blocked}</span>}
         </p>
+        {/* outside the live region, or the reason would be announced on top of the count */}
+        <span id="dice-limit-reason" className="srOnly">
+          {reason}
+        </span>
       </div>
 
       <div className={s.grid}>
@@ -101,7 +107,8 @@ export function Tray({ counts, mod, custom, notation, rolling, hasResult, onCoun
               data-on={c > 0}
               style={{ '--c': bodyColor(theme, n) } as CSSProperties}
               onClick={() => add(n)}
-              disabled={!custom && !canAdd(counts, n)}
+              // not `disabled`: that drops keyboard focus on the tap that fills the table. bump ignores the tap
+              aria-disabled={!custom && !canAdd(counts, n)}
               aria-describedby={!custom && !canAdd(counts, n) ? 'dice-limit-reason' : undefined}
               aria-label={t('add', { die: `d${n}` })}
             >

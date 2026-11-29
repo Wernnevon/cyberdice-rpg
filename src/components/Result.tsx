@@ -9,11 +9,26 @@ const TILTS = [-9, 7, -4, 10, -7, 5];
 
 type Props = { roll: Roll | null; rolling: boolean; shaking: boolean; ready: boolean };
 
-export function Result({ roll, rolling, shaking, ready }: Props) {
+export function Result(props: Props) {
+  const { roll, rolling, shaking } = props;
+  const announcement = shaking ? '' : rolling ? t('rolling') : roll ? `${roll.total}. ${summary(roll)}` : '';
+  return (
+    <>
+      {/* always mounted: a live region that arrives together with its text is not announced.
+          Only the total and the line: 40 dice read one by one would bury them */}
+      <p className="srOnly" aria-live="polite">
+        {announcement}
+      </p>
+      <View {...props} />
+    </>
+  );
+}
+
+function View({ roll, rolling, shaking, ready }: Props) {
   if (shaking) return null; // the held dice are the whole picture (SHA-01.4)
   if (rolling) {
     return (
-      <div className={s.overlay} aria-live="polite">
+      <div className={s.overlay}>
         <span className={`tag ${s.corner}`} style={{ '--tag-bg': 'var(--cyan)', '--tag-fg': 'var(--ink)', '--tag-shadow': 'var(--ink)' } as CSSProperties}>
           {t('rolling')}
         </span>
@@ -38,7 +53,7 @@ export function Result({ roll, rolling, shaking, ready }: Props) {
   const many = roll.dice.length > 20; // smaller total and dice, so the list keeps its room
   const size = roll.dice.length <= 3 ? 64 : roll.dice.length <= 6 ? 52 : many ? 32 : 36;
   return (
-    <div className={many ? `${s.overlay} ${s.many}` : s.overlay} aria-live="polite">
+    <div className={many ? `${s.overlay} ${s.many}` : s.overlay}>
       <span className={`tag ${s.corner}`} style={{ '--tag-bg': 'var(--yellow)', '--tag-fg': 'var(--ink)', '--tag-shadow': 'var(--ink)' } as CSSProperties}>
         {t('result')}
       </span>

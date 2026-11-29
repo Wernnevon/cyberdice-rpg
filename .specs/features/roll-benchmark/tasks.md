@@ -52,7 +52,7 @@ Eight tasks, one batch, executed inline on branch `feat/roll-benchmark`.
 
 ### T1: Scenarios and bench rolls
 
-**What**: the 28 scenarios, the mixed split, and an `ActiveRoll` builder that uses `spawn` directly, past the 30 cap.
+**What**: the 28 scenarios, the mixed split, and an `ActiveRoll` builder that uses `spawn` directly, past the app's cap.
 **Where**: `src/bench/scenarios.ts`
 **Depends on**: None
 **Reuses**: `src/utils/dice.ts` (`spawn`, `parse`, `uid`)
@@ -160,8 +160,8 @@ Proof: run unit | ✔ BEN-01.2 splits mixed dice evenly
 **C3** - A 100-dice scenario spawns 100 bodies (BEN-01, AC 3)
 Proof: run unit | ✔ BEN-01.3 spawns more than 30 dice
 
-**C4** - The app parser rejects 31 dice and accepts 30 (BEN-01, AC 4)
-Proof: run unit | ✔ BEN-01.4 app keeps the 30 dice cap
+**C4** - The app parser rejects 41 dice and accepts 40 (BEN-01, AC 4)
+Proof: run unit | ✔ BEN-01.4 app keeps its own dice cap
 
 **C5** - The page plays rolls through the app's scene, dice and settle rules (BEN-01, AC 5)
 Proof: walk - benchmark page rolls on the app's DiceScene and ends when every die is read

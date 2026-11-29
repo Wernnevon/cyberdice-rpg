@@ -3,7 +3,7 @@ import type { Roll } from '../types/dice';
 import { useRoll } from '../hooks/useRoll';
 import { formatTime, t } from '../i18n/t';
 import { DieIcon } from './DieIcon';
-import { breakdown, pretty } from '../utils/format';
+import { details, pretty } from '../utils/format';
 import s from './Screen.module.css';
 
 /** RPG sense of crit/fail: a kept natural 20 or natural 1 on a d20. */
@@ -51,7 +51,7 @@ export function History({ onBack, onReroll }: Props) {
                     <span>{pretty(r.notation)}</span>
                     {v && <span className={s[v]}>{t(v)}</span>}
                   </div>
-                  <span className={s.meta}>{breakdown(r)}</span>
+                  <span className={s.meta}>{details(r)}</span>
                   <time className={s.time} dateTime={new Date(r.at).toISOString()}>
                     {formatTime(r.at)}
                   </time>

@@ -14,9 +14,9 @@ export function breakdown(roll: Roll) {
 /** Above this many dice every value no longer fits, so the result line adds them up per type. */
 const GROUP_ABOVE = 12;
 
-/** The result line: "2d6 = 4 + 5", or "20d6: 70 + 1d20: 14 + 3" for big rolls (each value is in the list). */
-export function summary(roll: Roll) {
-  if (roll.dice.length <= GROUP_ABOVE) return `${pretty(roll.notation)} = ${breakdown(roll)}`;
+/** The values of a roll: "4 + 5", or "20d6: 70 + 1d20: 14 + 3" for big rolls. */
+export function details(roll: Roll) {
+  if (roll.dice.length <= GROUP_ABOVE) return breakdown(roll);
   let out = groupTotals(roll.dice)
     .map((g, i) => (g.sign < 0 ? (i ? ' − ' : '− ') : i ? ' + ' : '') + `${g.count}d${g.sides}: ${g.sum}`)
     .join('');
@@ -24,5 +24,8 @@ export function summary(roll: Roll) {
   const dropped = roll.dice.filter((d) => !d.kept).length;
   return dropped ? `${out}  ${t('outCount', { n: dropped })}` : out;
 }
+
+/** The result line: "2d6 = 4 + 5"; for big rolls the subtotals alone (each value is in the list). */
+export const summary = (roll: Roll) => (roll.dice.length <= GROUP_ABOVE ? `${pretty(roll.notation)} = ${details(roll)}` : details(roll));
 
 export const pretty = (notation: string) => notation.replace(/\s+/g, '').replace(/([+-])/g, ' $1 ').replace(/-/g, '−').trim();
