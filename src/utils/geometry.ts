@@ -141,17 +141,26 @@ function labelAtlas(labels: Label[]): Atlas {
   return { texts, cols, rows: Math.ceil(texts.length / cols) };
 }
 
-/** One quad per label, in label order, each with the uvs of its text's cell. */
-function mergeLabels(labels: Label[], { texts, cols, rows }: Atlas) {
+// Each text gets a CELL square with PAD transparent pixels around it: a shrunk (mipmapped) or tilted
+// texture reads past the square's edge, and must find nothing there instead of a neighbor's number.
+const CELL = 128;
+const PAD = 16;
+const SLOT = CELL + 2 * PAD;
+
+export const atlasSize = ({ cols, rows }: Atlas) => ({ width: cols * SLOT, height: rows * SLOT });
+/** Top-left pixel of the square of the `index`th text. */
+const cellOrigin = (index: number, { cols }: Atlas) => ({ x: (index % cols) * SLOT + PAD, y: Math.floor(index / cols) * SLOT + PAD });
+
+/** One quad per label, in label order, each with the uvs of its text's square. */
+function mergeLabels(labels: Label[], atlas: Atlas) {
+  const { width, height } = atlasSize(atlas);
   const quads = labels.map((l) => {
     const quad = new THREE.PlaneGeometry(l.size, l.size);
     quad.applyMatrix4(new THREE.Matrix4().compose(l.position, l.quaternion, new THREE.Vector3(1, 1, 1)));
-    const cell = texts.indexOf(l.text);
-    const col = cell % cols;
-    const row = Math.floor(cell / cols);
+    const { x, y } = cellOrigin(atlas.texts.indexOf(l.text), atlas);
     const uv = quad.getAttribute('uv');
     // canvas row 0 is the top of the texture, where v = 1
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (col + uv.getX(i)) / cols, 1 - (row + 1 - uv.getY(i)) / rows);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * CELL) / width, 1 - (y + (1 - uv.getY(i)) * CELL) / height);
     return quad;
   });
   const merged = mergeGeometries(quads);
@@ -237,15 +246,15 @@ export function readValue(def: DieDef, rotation: THREE.QuaternionLike) {
 type LabelEntry = { tex: THREE.CanvasTexture; atlas: Atlas; theme: Theme };
 const textures = new Map<string, LabelEntry>();
 const requestedFonts = new Set<string>();
-const CELL = 128;
 
-function draw(c: HTMLCanvasElement, { texts, cols }: Atlas, theme: Theme) {
+export function drawAtlas(c: HTMLCanvasElement, atlas: Atlas, theme: Theme) {
   const ctx = c.getContext('2d')!;
   ctx.clearRect(0, 0, c.width, c.height);
-  texts.forEach((text, i) => {
+  atlas.texts.forEach((text, i) => {
     ctx.save();
-    ctx.translate((i % cols) * CELL, Math.floor(i / cols) * CELL);
-    // a wide glyph must not spill into its neighbor's cell
+    const { x, y } = cellOrigin(i, atlas);
+    ctx.translate(x, y);
+    // a wide glyph must not spill into the margin
     ctx.beginPath();
     ctx.rect(0, 0, CELL, CELL);
     ctx.clip();
@@ -274,7 +283,7 @@ function requestFont(font: string) {
     () => {
       for (const { tex, atlas, theme } of textures.values()) {
         if (theme.font !== font) continue;
-        draw(tex.image as HTMLCanvasElement, atlas, theme);
+        drawAtlas(tex.image as HTMLCanvasElement, atlas, theme);
         tex.needsUpdate = true;
       }
     },
@@ -287,9 +296,8 @@ export function labelTexture(atlas: Atlas, theme: Theme) {
   let entry = textures.get(key);
   if (!entry) {
     const c = document.createElement('canvas');
-    c.width = atlas.cols * CELL;
-    c.height = atlas.rows * CELL;
-    draw(c, atlas, theme);
+    Object.assign(c, atlasSize(atlas));
+    drawAtlas(c, atlas, theme);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace; // without it dark fills render lifted
     tex.anisotropy = 4;
