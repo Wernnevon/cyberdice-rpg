@@ -5,10 +5,9 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { CuboidCollider, Physics, RigidBody } from '@react-three/rapier';
 import { useRoll } from '../hooks/useRoll';
 import { Die, HOLD_LID } from './Die';
-import { frame } from '../utils/framing';
+import { CEILING, frame } from '../utils/framing';
 
 const FOV = 10; // narrow = little perspective, so the walls sit at the visible edges (SHA-06.3)
-const CEILING = 6.5; // far below the closest camera (≈ 31, see utils/framing) so dice never fly past it
 const WALL = 10;
 const DIE_TOP = 1.6; // tallest die resting height + small margin
 
