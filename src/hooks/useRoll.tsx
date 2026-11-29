@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from 'react';
 import { initialRollState, rollReducer } from '../utils/rollState';
-import { buildRoll, startRoll, throwHeld } from '../utils/startRoll';
+import { buildRoll, startRoll, throwHeld, throwRoll } from '../utils/startRoll';
+import type { ActiveRoll } from '../types/dice';
 import { sound } from '../audio/engine';
 
 function useRollState() {
@@ -13,6 +14,8 @@ function useRollState() {
     dispatch({ type: 'roll', active });
     return true;
   }, []);
+  /** Launches an already built roll (the benchmark builds ones past the parser's cap). */
+  const play = useCallback((active: ActiveRoll) => dispatch({ type: 'roll', active: throwRoll(active, sound.launch) }), []);
   const settle = useCallback(
     (rollId: string, dieId: string, value: number) => dispatch({ type: 'settled', rollId, dieId, value }),
     [],
@@ -35,8 +38,8 @@ function useRollState() {
 
   const result = state.active && state.history[0]?.id === state.active.id ? state.history[0] : null;
   return useMemo(
-    () => ({ state, result, roll, settle, clear, shake, throwShake, cancelShake }),
-    [state, result, roll, settle, clear, shake, throwShake, cancelShake],
+    () => ({ state, result, roll, play, settle, clear, shake, throwShake, cancelShake }),
+    [state, result, roll, play, settle, clear, shake, throwShake, cancelShake],
   );
 }
 

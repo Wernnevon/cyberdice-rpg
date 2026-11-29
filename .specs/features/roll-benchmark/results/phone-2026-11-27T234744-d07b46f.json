@@ -1,0 +1,49 @@
+{
+  "env": {
+    "date": "2026-11-27T23:47:44.679Z",
+    "commit": "d07b46f",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "renderer": "ANGLE (Qualcomm, Adreno (TM) 618, OpenGL ES 3.2)",
+    "viewport": {
+      "width": 392,
+      "height": 779
+    },
+    "dpr": 2.75,
+    "theme": "neon",
+    "cpuThrottle": "none"
+  },
+  "results": [
+    {
+      "id": "d12-25",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.700000002980232,
+        "p95": 19.299999997019768,
+        "worst": 69.90000000596046,
+        "fps": 59.04124074731254,
+        "slowPct": 0.6396588486140725,
+        "durationMs": 7796.100000008941,
+        "drawCalls": 376,
+        "triangles": 2402,
+        "fallbackReads": 0
+      }
+    },
+    {
+      "id": "d12-50",
+      "status": "pass",
+      "timedOut": false,
+      "metrics": {
+        "p50": 16.5,
+        "p95": 24.5,
+        "worst": 103.79999999701977,
+        "fps": 57.53852155256485,
+        "slowPct": 0.8532423208191127,
+        "durationMs": 10306.59999999404,
+        "drawCalls": 751,
+        "triangles": 4802,
+        "fallbackReads": 12
+      }
+    }
+  ]
+}
