@@ -47,4 +47,4 @@ Constantes marcadas com `ponytail:` no código são os botões de calibragem:
 | `LABEL_SCALE` | `utils/geometry.ts` | tamanho dos números por tipo de dado |
 | `REST_S` | `components/Die.tsx` | quanto tempo parado até ler o resultado |
 | `THRESHOLD` | `hooks/useShake.ts` | força necessária para o shake |
-| `MAX_BODIES` | `utils/dice.ts` | máximo de dados por rolagem |
+| `MAX_BODIES` | `utils/dice.ts` | máximo de dados por rolagem (40; um d100 conta 2) |

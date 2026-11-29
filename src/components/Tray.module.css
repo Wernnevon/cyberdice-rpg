@@ -40,7 +40,33 @@
   box-shadow: 3px 3px 0 var(--c);
 }
 
+/* dice in use out of the limit, with the reason when a die button is off */
+.count {
+  order: 1; /* between the chips and "clear" */
+  flex-shrink: 0;
+  margin: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.count strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-full='true'] {
+  color: var(--yellow);
+}
+
 .clear {
+  order: 2;
   height: 44px;
   padding: 0 6px;
   border: 0;
@@ -79,7 +105,11 @@
   transition: transform 0.08s;
 }
 
-.tile:active {
+.tile:disabled > :not(.badge) {
+  opacity: 0.35;
+}
+
+.tile:active:not(:disabled) {
   transform: scale(0.94);
 }
 

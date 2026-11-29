@@ -1,12 +1,19 @@
 import type { DiceTerm, DieResult, DieSpec, Expression, Roll, Sides } from '../types/dice';
 
 export const SIDES: Sides[] = [4, 6, 8, 10, 12, 20, 100];
-export const MAX_BODIES = 30; // ponytail: hard cap for mobile physics perf; raise after profiling
+/** Physical dice in one roll. Covers D&D's 40d6; more than this crowds a phone-sized table. */
+export const MAX_BODIES = 40;
 
 const TERM = /^([+-])(?:(\d*)d(\d+|%)(?:k([hl])(\d+))?|(\d+))$/;
 
-/** "2d20kh1 + d% - 3" -> Expression, or null if invalid. */
+/** "2d20kh1 + d% - 3" -> Expression, or null if invalid or over the dice limit. */
 export function parse(input: string): Expression | null {
+  const expr = parseSyntax(input);
+  return expr && bodyCount(expr) <= MAX_BODIES ? expr : null;
+}
+
+/** The same without the limit, to tell "too many dice" apart from a typo. */
+export function parseSyntax(input: string): Expression | null {
   let src = input.toLowerCase().replace(/\s+/g, '');
   if (!src) return null;
   if (!/^[+-]/.test(src)) src = '+' + src;
@@ -33,12 +40,18 @@ export function parse(input: string): Expression | null {
     terms.push(term);
   }
   if (!terms.length) return null;
-  if (bodyCount({ terms, modifier }) > MAX_BODIES) return null;
   return { terms, modifier };
 }
 
 export const bodyCount = (e: Expression) =>
   e.terms.reduce((n, t) => n + t.count * (t.sides === 100 ? 2 : 1), 0);
+
+/** Physical bodies in the quick builder: a d100 is two d10. */
+export const countBodies = (counts: Partial<Record<Sides, number>>) =>
+  SIDES.reduce((n, s) => n + (counts[s] ?? 0) * (s === 100 ? 2 : 1), 0);
+
+export const canAdd = (counts: Partial<Record<Sides, number>>, sides: Sides) =>
+  countBodies(counts) + (sides === 100 ? 2 : 1) <= MAX_BODIES;
 
 /** One DieSpec per physical body. */
 export function spawn(e: Expression, id: () => string = uid): DieSpec[] {

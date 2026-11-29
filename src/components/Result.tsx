@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Roll } from '../types/dice';
 import { t } from '../i18n/t';
-import { breakdown, pretty } from '../utils/format';
+import { summary } from '../utils/format';
 import { DieIcon, type DieState } from './DieIcon';
 import s from './Result.module.css';
 
@@ -35,27 +35,27 @@ export function Result({ roll, rolling, shaking, ready }: Props) {
     );
   }
 
-  const size = roll.dice.length <= 3 ? 64 : roll.dice.length <= 6 ? 52 : 36;
+  const many = roll.dice.length > 20; // smaller total and dice, so the list keeps its room
+  const size = roll.dice.length <= 3 ? 64 : roll.dice.length <= 6 ? 52 : many ? 32 : 36;
   return (
-    <div className={s.overlay} aria-live="polite">
+    <div className={many ? `${s.overlay} ${s.many}` : s.overlay} aria-live="polite">
       <span className={`tag ${s.corner}`} style={{ '--tag-bg': 'var(--yellow)', '--tag-fg': 'var(--ink)', '--tag-shadow': 'var(--ink)' } as CSSProperties}>
         {t('result')}
       </span>
       <div className={s.burst}>
         <output className={s.total}>{roll.total}</output>
       </div>
-      <p className={s.strip}>
-        {pretty(roll.notation)} = {breakdown(roll)}
-      </p>
+      <p className={s.strip}>{summary(roll)}</p>
       <ul className={s.dice} tabIndex={0} aria-label={t('diceList')}>
         {roll.dice.map((d, i) => {
           const state: DieState = !d.kept ? 'drop' : d.value === d.sides ? 'max' : d.value === 1 ? 'min' : undefined;
           return (
-            <li key={i}>
+            <li key={i} data-mark={state}>
               <DieIcon sides={d.sides} value={d.value} size={size} tilt={TILTS[i % TILTS.length]} state={state} />
-              {state === 'max' && <span className={`${s.sticker} ${s.crit}`}>{t('crit')}</span>}
-              {state === 'min' && <span className={`${s.sticker} ${s.fail}`}>{t('fail')}</span>}
-              {state === 'drop' && <span className={`${s.sticker} ${s.out}`}>{t('out')}</span>}
+              {/* the seal behind the die is visual only: the words stay for screen readers */}
+              {state === 'max' && <span className="srOnly">{t('crit')}</span>}
+              {state === 'min' && <span className="srOnly">{t('fail')}</span>}
+              {state === 'drop' && <span className={s.out}>{t('out')}</span>}
             </li>
           );
         })}

@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react';
 import type { Key } from '../i18n/t';
 import type { Sides } from '../types/dice';
 import { t } from '../i18n/t';
-import { bodyCount, MAX_BODIES, parse, range } from '../utils/dice';
+import { bodyCount, MAX_BODIES, parse, parseSyntax, range } from '../utils/dice';
 import { bodyColor } from '../utils/themes';
 import { useTheme } from '../utils/themeStore';
 import { Back } from './History';
@@ -32,6 +32,7 @@ export function Formula({ initial, onBack, onRoll }: Props) {
   const theme = useTheme();
   const expr = parse(text);
   const r = expr && range(expr);
+  const tooMany = expr ? null : parseSyntax(text); // well written, but over the dice limit
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -73,12 +74,12 @@ export function Formula({ initial, onBack, onRoll }: Props) {
               (expr && r ? (
                 <>
                   <span className={s.ok}>{t('valid')}</span>
-                  {t('rangeInfo', { n: bodyCount(expr), min: r.min, max: r.max })}
+                  {t('rangeInfo', { n: bodyCount(expr), limit: MAX_BODIES, min: r.min, max: r.max })}
                 </>
               ) : (
                 <>
                   <span className={s.bad}>{t('invalidTag')}</span>
-                  {t('invalid', { max: MAX_BODIES })}
+                  {tooMany ? t('tooMany', { n: bodyCount(tooMany), max: MAX_BODIES }) : t('invalid', { max: MAX_BODIES })}
                 </>
               ))}
           </p>

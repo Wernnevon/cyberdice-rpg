@@ -91,9 +91,9 @@ function recorder(canRoll: () => boolean = () => true) {
 
 test('SHA-01.5 with no valid roll set up, shaking starts nothing and rattles nothing', () => {
   assert.equal(canShakeRoll('table', false, ''), false, 'no dice selected');
-  assert.equal(canShakeRoll('table', false, '10d4+10d6+10d8+1d10'), false, 'over the dice cap: not a valid roll');
-  assert.equal(canShakeRoll('table', false, '10d4+10d6+10d8'), true, 'at the cap');
-  const { calls, handle } = recorder(() => canShakeRoll('table', false, '10d4+10d6+10d8+1d10'));
+  assert.equal(canShakeRoll('table', false, '10d4+10d6+10d8+10d10+1d10'), false, 'over the dice cap: not a valid roll');
+  assert.equal(canShakeRoll('table', false, '10d4+10d6+10d8+10d10'), true, 'at the cap');
+  const { calls, handle } = recorder(() => canShakeRoll('table', false, '10d4+10d6+10d8+10d10+1d10'));
   handle(STRONG, 0, 0, 0);
   handle(WEAK, 50, 0, 0);
   handle(CALM, 50 + CALM_MS, 0, 0);
