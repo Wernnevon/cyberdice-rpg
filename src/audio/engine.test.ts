@@ -439,7 +439,8 @@ test('SPL-05.5 while sound is off the shake plays no rattle and still rolls', as
   engine.setMuted(true);
   const gesture = createShakeGesture();
   let rolls = 0;
-  for (const [f, t] of [[ROLL_THRESHOLD + 1, 0], [RATTLE_THRESHOLD + 1, 80], [ROLL_THRESHOLD + 2, 160], [0, 300], [0, 470]] as const) {
+  // three jolts first: the one at 0 is the fourth, which makes it a shake
+  for (const [f, t] of [[ROLL_THRESHOLD + 1, -330], [0, -275], [ROLL_THRESHOLD + 1, -220], [0, -165], [ROLL_THRESHOLD + 1, -110], [0, -55], [ROLL_THRESHOLD + 1, 0], [RATTLE_THRESHOLD + 1, 80], [ROLL_THRESHOLD + 2, 160], [0, 300], [0, 470]] as const) {
     const r = gesture(f, t, true);
     if (r === 'rattle') assert.equal(engine.rattle(t), false);
     if (r === 'roll') rolls++;

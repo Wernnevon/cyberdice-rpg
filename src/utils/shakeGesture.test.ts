@@ -1,11 +1,19 @@
 // Derived from .specs/features/sound-polish/spec.md (SPL-05) and shake-animation/spec.md (SHA-01.5, SHA-02.1, SHA-04, SHA-05, SHA-06). Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CALM_MS, canShakeRoll, createShakeGesture, createShakeHandler, dieMaterial, FLYING, heldVelocity, pushHeld, MAX_IMPULSE, MAX_SPIN, MIN_IMPULSE, PUSH_SPREAD, REVERSE_MS, pushDirection, screenMotion, RATTLE_THRESHOLD, ROLL_THRESHOLD, shakeImpulse, STALE_MS } from './shakeGesture.ts';
+import { CALM_MS, JOLT_END, canShakeRoll, createShakeGesture, createShakeHandler, dieMaterial, FLYING, heldVelocity, pushHeld, MAX_IMPULSE, MAX_SPIN, MIN_IMPULSE, PUSH_SPREAD, REVERSE_MS, pushDirection, screenMotion, RATTLE_THRESHOLD, ROLL_THRESHOLD, shakeImpulse, STALE_MS } from './shakeGesture.ts';
 
 const WEAK = (RATTLE_THRESHOLD + ROLL_THRESHOLD) / 2; // rattles, never rolls
 const STRONG = ROLL_THRESHOLD + 1;
 const CALM = RATTLE_THRESHOLD / 2;
+
+/** Three jolts before `at`, so a sample at `at` is the fourth: the one that makes it a shake. */
+const prime = (step: (force: number, t: number) => unknown, at = 0) => {
+  for (const back of [330, 220, 110]) {
+    step(WEAK, at - back);
+    step(CALM, at - back + 55);
+  }
+};
 
 /** Feeds [force, ms] samples; returns what each one reported. */
 const feed = (g: ReturnType<typeof createShakeGesture>, samples: [number, number][], canRoll = true) =>
@@ -13,6 +21,7 @@ const feed = (g: ReturnType<typeof createShakeGesture>, samples: [number, number
 
 test('SPL-05.1 motion above the rattle threshold rattles', () => {
   const g = createShakeGesture();
+  prime((f, t) => g(f, t, true));
   assert.deepEqual(feed(g, [[WEAK, 0], [STRONG, 16], [RATTLE_THRESHOLD + 0.1, 32]]), ['rattle', 'rattle', 'rattle']);
   const quiet = createShakeGesture();
   assert.deepEqual(feed(quiet, [[CALM, 0], [RATTLE_THRESHOLD, 16]]), [null, null], 'at or below the threshold: silent');
@@ -20,6 +29,7 @@ test('SPL-05.1 motion above the rattle threshold rattles', () => {
 
 test('SPL-05.2 300 ms below the rattle threshold after a strong shake starts exactly one roll', () => {
   const g = createShakeGesture();
+  prime((f, t) => g(f, t, true));
   feed(g, [[WEAK, 0], [STRONG, 50], [WEAK, 100]]);
   // last motion above the threshold at 100 ms: calm until 399 ms is not enough
   assert.deepEqual(feed(g, [[CALM, 200], [CALM, 100 + CALM_MS - 1]]), [null, null]);
@@ -27,24 +37,29 @@ test('SPL-05.2 300 ms below the rattle threshold after a strong shake starts exa
   assert.deepEqual(feed(g, [[CALM, 500], [CALM, 900], [CALM, 2000]]), [null, null, null], 'only one roll');
   // a short dip inside the shake does not end it
   const dip = createShakeGesture();
+  prime((f, t) => dip(f, t, true));
   assert.deepEqual(feed(dip, [[STRONG, 0], [CALM, 150], [WEAK, 250], [CALM, 400]]), ['rattle', null, 'rattle', null]);
   assert.equal(dip(CALM, 250 + CALM_MS, true), 'roll');
 });
 
 test('SPL-05.3 300 ms calm after a shake that never reached the roll threshold stops with no roll', () => {
   const g = createShakeGesture();
+  prime((f, t) => g(f, t, true));
   feed(g, [[WEAK, 0], [WEAK, 50], [ROLL_THRESHOLD, 100]]);
   assert.deepEqual(feed(g, [[CALM, 100 + CALM_MS], [CALM, 1000]]), [null, null]);
   // the next shake starts over: a strong one now rolls
+  prime((f, t) => g(f, t, true), 2000);
   feed(g, [[STRONG, 2000]]);
   assert.equal(g(CALM, 2000 + CALM_MS, true), 'roll');
 });
 
 test('SPL-05.4 no rattle and no roll while the app cannot roll', () => {
   const g = createShakeGesture();
+  prime((f, t) => g(f, t, false));
   assert.deepEqual(feed(g, [[STRONG, 0], [STRONG, 50], [CALM, 400], [CALM, 900]], false), [null, null, null, null]);
   // a strong shake that becomes unrollable mid-gesture does not roll later
   const mid = createShakeGesture();
+  prime((f, t) => mid(f, t, true));
   feed(mid, [[STRONG, 0]]);
   assert.equal(mid(STRONG, 50, false), null);
   assert.deepEqual(feed(mid, [[CALM, 400], [CALM, 900]]), [null, null]);
@@ -54,6 +69,7 @@ test('SPL-05.1 the motion handler plays a rattle click for each rattling step, a
   const clicks: number[] = [];
   let rolls = 0;
   const handle = createShakeHandler((t) => clicks.push(t), () => rolls++, () => true);
+  prime((f, t) => handle(f, t, 0, 0));
   handle(WEAK, 0, 0, 0);
   handle(STRONG, 50, 0, 0);
   handle(CALM, 100, 0, 0);
@@ -94,6 +110,7 @@ test('SHA-01.5 with no valid roll set up, shaking starts nothing and rattles not
   assert.equal(canShakeRoll('table', false, '10d4+10d6+10d8+10d10+1d10'), false, 'over the dice cap: not a valid roll');
   assert.equal(canShakeRoll('table', false, '10d4+10d6+10d8+10d10'), true, 'at the cap');
   const { calls, handle } = recorder(() => canShakeRoll('table', false, '10d4+10d6+10d8+10d10+1d10'));
+  prime((f, t) => handle(f, t, 0, 0));
   handle(STRONG, 0, 0, 0);
   handle(WEAK, 50, 0, 0);
   handle(CALM, 50 + CALM_MS, 0, 0);
@@ -102,11 +119,13 @@ test('SHA-01.5 with no valid roll set up, shaking starts nothing and rattles not
 
 test('SHA-01.5 a strong shake reports start once, then rattles with the force, then rolls', () => {
   const { calls, handle } = recorder();
+  prime((f, t) => handle(f, t, 0, 0));
   handle(WEAK, 0, 0, 0);
   handle(STRONG, 50, 0, 0);
   handle(CALM, 50 + CALM_MS, 0, 0);
   assert.deepEqual(calls, ['start', `rattle@0:${shakeImpulse(WEAK)}`, `rattle@50:${shakeImpulse(STRONG)}`, 'roll']);
   // the next gesture starts again
+  prime((f, t) => handle(f, t, 0, 0), 1000);
   handle(STRONG, 1000, 0, 0);
   assert.deepEqual(calls.slice(4), ['start', `rattle@1000:${shakeImpulse(STRONG)}`]);
 });
@@ -128,6 +147,7 @@ test('SHA-02.1 the push grows with the force, from the minimum at the rattle thr
 test('SHA-02.1 each rattle step hands the held dice a push that grows with the force', () => {
   const pushes: number[] = [];
   const handle = createShakeHandler((_t, i) => pushes.push(i), () => {}, () => true);
+  prime((f, t) => handle(f, t, 0, 0));
   handle(WEAK, 0, 0, 0);
   handle(STRONG, 20, 0, 0);
   handle(2 * ROLL_THRESHOLD + 5, 40, 0, 0);
@@ -137,6 +157,7 @@ test('SHA-02.1 each rattle step hands the held dice a push that grows with the f
 
 test('SHA-04.1 a weak shake reports cancel once when it ends, and no roll', () => {
   const { calls, handle } = recorder();
+  prime((f, t) => handle(f, t, 0, 0));
   handle(WEAK, 0, 0, 0);
   handle(WEAK, 50, 0, 0);
   handle(CALM, 100, 0, 0);
@@ -150,6 +171,7 @@ test('SHA-04.1 a weak shake reports cancel once when it ends, and no roll', () =
 test('SHA-04.3 a view change or a button roll mid-shake reports cancel, and no later roll', () => {
   let can = true;
   const { calls, handle } = recorder(() => can);
+  prime((f, t) => handle(f, t, 0, 0));
   handle(STRONG, 0, 0, 0);
   can = false; // the user opened the history, or tapped ROLAR! (dice now rolling)
   handle(STRONG, 50, 0, 0);
@@ -183,6 +205,7 @@ test('SHA-05.2 the push follows the phone: side-to-side, up-down and mixed, as a
   // the handler hands each rattle step this direction with its push size
   const pushes: unknown[] = [];
   const handle = createShakeHandler((_t, i, d) => pushes.push([i, d]), () => {}, () => true);
+  prime((f, t) => handle(f, t, 0, 0));
   handle(STRONG, 0, -3, 9); // asymmetric: swapped axes would point elsewhere
   assert.deepEqual(pushes, [[shakeImpulse(STRONG), pushDirection(-3, 9, rnd)]]);
   const [, d] = pushes[0] as [number, { x: number; z: number }];
@@ -310,16 +333,20 @@ test('SHA-05.6 held dice bounce like balls with almost no friction; thrown dice 
 
 test('an armed gesture left stale by a long gap between samples never rolls', () => {
   const g = createShakeGesture();
+  prime((f, t) => g(f, t, true), 5000);
   g(STRONG, 5000, true);
   assert.equal(g(CALM, 5000 + STALE_MS + 1, true), null);
   assert.equal(g(CALM, 9000, true), null);
   // a shake after the gap starts unarmed
   const again = createShakeGesture();
+  prime((f, t) => again(f, t, true));
   again(STRONG, 0, true);
+  prime((f, t) => again(f, t, true), 5000);
   assert.equal(again(WEAK, 5000, true), 'rattle');
   assert.equal(again(CALM, 5000 + CALM_MS, true), null);
   // the handler releases the held dice on the first calm sample after the gap
   const { calls, handle } = recorder();
+  prime((f, t) => handle(f, t, 0, 0));
   handle(STRONG, 0, 0, 0);
   handle(CALM, 60_000, 0, 0);
   assert.deepEqual(calls, ['start', `rattle@0:${shakeImpulse(STRONG)}`, 'cancel']);
@@ -329,12 +356,14 @@ test('reset (app hidden) cancels the held dice once and never rolls', () => {
   const { calls, handle } = recorder();
   handle.reset();
   assert.deepEqual(calls, [], 'nothing held: no cancel');
+  prime((f, t) => handle(f, t, 0, 0));
   handle(STRONG, 0, 0, 0);
   handle.reset();
   handle.reset();
   handle(CALM, CALM_MS, 0, 0);
   assert.deepEqual(calls, ['start', `rattle@0:${shakeImpulse(STRONG)}`, 'cancel']);
-  handle(STRONG, 400, 0, 0);
+  prime((f, t) => handle(f, t, 0, 0), 800);
+  handle(STRONG, 800, 0, 0);
   assert.equal(calls[3], 'start', 'the next shake starts over');
 });
 
@@ -345,4 +374,67 @@ test('an acceleration of nulls falls back to the reading with gravity', () => {
   // zeros and partly null readings are real data
   assert.equal(screenMotion({ x: 0, y: 0, z: 0 }, { x: 0, y: 30, z: 0 }, 0)!.force, 0);
   assert.equal(screenMotion({ x: null, y: null, z: 7 }, { x: 0, y: 30, z: 0 }, 0)!.force, 7);
+});
+
+/** Feeds jolts of `force` starting at each of `times`, each falling back to calm 50 ms later. */
+const jolts = (g: ReturnType<typeof createShakeGesture>, force: number, times: number[]) =>
+  times.flatMap((at) => [g(force, at, true), g(0, at + 50, true)]);
+const silent = (reports: unknown[]) => reports.every((r) => r === null);
+
+test('moving the phone is not a shake, however hard the jolts', () => {
+  assert.ok(silent(jolts(createShakeGesture(), 60, [0])), 'one bump');
+  const moved = createShakeGesture();
+  assert.ok(silent(jolts(moved, 60, [0, 350, 600])), 'start, stop and set down');
+  assert.equal(moved(0, 600 + CALM_MS, true), null, 'and no roll afterwards');
+});
+
+test('the fourth jolt within a second starts the rattle, and calm then rolls', () => {
+  const g = createShakeGesture();
+  assert.ok(silent(jolts(g, ROLL_THRESHOLD + 1, [0, 150, 300])));
+  assert.equal(g(ROLL_THRESHOLD + 1, 450, true), 'rattle');
+  assert.equal(g(0, 450 + CALM_MS, true), 'roll');
+  // the next shake needs its own four jolts
+  assert.ok(silent(jolts(g, ROLL_THRESHOLD + 1, [900, 1050, 1200])));
+});
+
+test('jolts too far apart, too soft, or one long or noisy push never add up to a shake', () => {
+  assert.ok(silent(jolts(createShakeGesture(), 30, [0, 400, 800, 1200, 1600])), 'only 3 in any second');
+  assert.ok(silent(jolts(createShakeGesture(), RATTLE_THRESHOLD, [0, 150, 300, 450, 600])), 'not above the threshold');
+  const long = createShakeGesture();
+  assert.ok(silent(Array.from({ length: 40 }, (_, i) => long(30, i * 16, true))), 'held above: one jolt');
+  const noisy = createShakeGesture();
+  assert.ok(silent([0, 16, 32, 48, 64, 80, 96].map((at, i) => noisy(i % 2 ? 11 : 13, at, true))), 'flicker: one jolt');
+});
+
+test('jolts from before the app could roll do not count', () => {
+  const g = createShakeGesture();
+  jolts(g, 30, [0, 150, 300]);
+  g(0, 380, false);
+  assert.ok(silent(jolts(g, 30, [450])));
+});
+
+test('a sensor wobbling around the threshold after one push never adds up to a shake', () => {
+  const g = createShakeGesture();
+  const samples = Array.from({ length: 40 }, (_, i) => [i <= 6 ? 30 : i % 2 ? 13 : 11, i * 16] as const);
+  assert.ok(silent(samples.map(([f, at]) => g(f, at, true))));
+});
+
+test('held dice are let go when the sensor resumes with a strong sample after a long gap', () => {
+  const { calls, handle } = recorder();
+  prime((f, t) => handle(f, t, 0, 0));
+  handle(STRONG, 0, 0, 0);
+  handle(STRONG, STALE_MS + 500, 0, 0);
+  assert.deepEqual(calls, ['start', `rattle@0:${shakeImpulse(STRONG)}`, 'cancel']);
+});
+
+test('after a shake that ended just under the threshold, the next one still needs only four jolts', () => {
+  const g = createShakeGesture();
+  prime((f, t) => g(f, t, true));
+  assert.equal(g(WEAK, 0, true), 'rattle');
+  // it calms down between JOLT_END and the rattle threshold, never below JOLT_END
+  const almost = (JOLT_END + RATTLE_THRESHOLD) / 2;
+  assert.deepEqual([g(almost, 100, true), g(almost, CALM_MS + 10, true)], [null, null]);
+  const next = [500, 650, 800].flatMap((at) => [g(WEAK, at, true), g(CALM, at + 55, true)]);
+  assert.ok(next.every((r) => r === null));
+  assert.equal(g(WEAK, 950, true), 'rattle');
 });

@@ -10,6 +10,7 @@ import { sound } from '../audio/engine';
 import { shakeBus, type ShakePush } from '../hooks/useShake';
 import { dieMaterial, pushHeld, type Combine } from '../utils/shakeGesture';
 import { contactImpact } from '../utils/sound';
+import { CEILING, rescue } from '../utils/framing';
 import { isMoving, shouldReread, shouldReroll } from '../utils/rest';
 
 const FALLBACK_MS = 10000; // read anyway if the body never comes to rest
@@ -88,6 +89,18 @@ export function Die({ spec, index, count, phase, arena, open, onSettle, onUnsett
     shakeBus.addEventListener('push', push);
     return () => shakeBus.removeEventListener('push', push);
   }, [thrown]);
+
+  // Safety net: with many dice packed together, some get through the walls, the floor or the held lid
+  useFrame(() => {
+    const b = body.current;
+    // a read die at rest is left alone: turning the phone shrinks the table, and moving it could change its face
+    if (!b || done.current) return;
+    const back = rescue(b.translation(), arena, thrown ? CEILING : HOLD_LID);
+    if (!back) return;
+    b.setTranslation(back, true);
+    b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  });
 
   const settle = (force = false) => {
     const b = body.current;

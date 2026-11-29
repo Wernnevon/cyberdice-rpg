@@ -115,7 +115,7 @@ Supersedes "toward the top of the table" in SHA-03.1 (the button roll still thro
 
 - **The holding area is an invisible box** along the bottom edge of the table, wide enough for the roll's dice; nothing is drawn around it. Agent default.
 - **Impulse range and the holding area's size** are calibration knobs in named constants, tuned on the phone.
-- **The shake starts on the first rattle step** (motion above 6 m/s²), the same moment the rattle sound starts.
+- **The shake starts on the first rattle step** (since 2026-11-29 only after 4 jolts above 12 m/s² within 1 s; before that any motion above 6 m/s² started it), the same moment the rattle sound starts.
 - **No valid roll means no rattle either**: shaking with no dice selected now stays silent, where before it rattled and then did nothing. Agent default, follows SHA-01.5.
 - **The visual is judged on the user's phone**; tests prove the state transitions, the impulse rule and the muting; a headless browser walk with screenshots checks the dice appear, stay in the area and are thrown.
 Open questions: none
