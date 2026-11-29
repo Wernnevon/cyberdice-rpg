@@ -29,14 +29,12 @@ export function createShakeGesture() {
     lastAbove = null;
     armed = false;
     jolts = [];
+    above = false; // or the next shake's first jolt would not count after a calm that stayed above JOLT_END
   };
   return (force: number, now: number, canRoll: boolean): 'rattle' | 'roll' | null => {
     const stale = now - lastSample > STALE_MS;
     lastSample = now;
-    if (!canRoll || stale) {
-      forget();
-      above = false;
-    }
+    if (!canRoll || stale) forget();
     if (!canRoll) return null;
     if (force > RATTLE_THRESHOLD) {
       const last = jolts[jolts.length - 1];

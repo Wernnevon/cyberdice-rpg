@@ -1,7 +1,7 @@
 // Derived from .specs/features/sound-polish/spec.md (SPL-05) and shake-animation/spec.md (SHA-01.5, SHA-02.1, SHA-04, SHA-05, SHA-06). Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CALM_MS, canShakeRoll, createShakeGesture, createShakeHandler, dieMaterial, FLYING, heldVelocity, pushHeld, MAX_IMPULSE, MAX_SPIN, MIN_IMPULSE, PUSH_SPREAD, REVERSE_MS, pushDirection, screenMotion, RATTLE_THRESHOLD, ROLL_THRESHOLD, shakeImpulse, STALE_MS } from './shakeGesture.ts';
+import { CALM_MS, JOLT_END, canShakeRoll, createShakeGesture, createShakeHandler, dieMaterial, FLYING, heldVelocity, pushHeld, MAX_IMPULSE, MAX_SPIN, MIN_IMPULSE, PUSH_SPREAD, REVERSE_MS, pushDirection, screenMotion, RATTLE_THRESHOLD, ROLL_THRESHOLD, shakeImpulse, STALE_MS } from './shakeGesture.ts';
 
 const WEAK = (RATTLE_THRESHOLD + ROLL_THRESHOLD) / 2; // rattles, never rolls
 const STRONG = ROLL_THRESHOLD + 1;
@@ -425,4 +425,16 @@ test('held dice are let go when the sensor resumes with a strong sample after a 
   handle(STRONG, 0, 0, 0);
   handle(STRONG, STALE_MS + 500, 0, 0);
   assert.deepEqual(calls, ['start', `rattle@0:${shakeImpulse(STRONG)}`, 'cancel']);
+});
+
+test('after a shake that ended just under the threshold, the next one still needs only four jolts', () => {
+  const g = createShakeGesture();
+  prime((f, t) => g(f, t, true));
+  assert.equal(g(WEAK, 0, true), 'rattle');
+  // it calms down between JOLT_END and the rattle threshold, never below JOLT_END
+  const almost = (JOLT_END + RATTLE_THRESHOLD) / 2;
+  assert.deepEqual([g(almost, 100, true), g(almost, CALM_MS + 10, true)], [null, null]);
+  const next = [500, 650, 800].flatMap((at) => [g(WEAK, at, true), g(CALM, at + 55, true)]);
+  assert.ok(next.every((r) => r === null));
+  assert.equal(g(WEAK, 950, true), 'rattle');
 });
