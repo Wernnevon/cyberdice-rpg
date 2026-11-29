@@ -214,4 +214,7 @@ Proof: `! node scripts/bench.mjs --disable-gpu --only=d6-10`
 
 **Settled mid-build:** pace - user: "Aprovo, com pausas": stop after each task, show diff and test output, commit only after the ok.
 **Dispatched:** none
-**Walked:** not yet
+**Walked:**
+- C5, C17 (2026-11-27): d6-10 in the built-in browser, 360x800: the dice rolled on the app's scene, the roll ended, then the table and the JSON appeared. The user also ran the 28 scenarios on a phone and pasted the JSON.
+- C16 (2026-11-27): `npm run bench:phone` served `bench.html` (HTTP 200) and the user ran it from the phone. Its port changed to 4180 after that; the new port was not walked on the phone.
+- C15: **pending**. One full run executed 4x and 6x and wrote both files, but several scenarios had frames of about 1 s or more, so that baseline is not valid and is not committed. T8 stays incomplete.

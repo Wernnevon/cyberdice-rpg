@@ -92,6 +92,13 @@ Não se sabe como a rolagem se comporta com muitos dados em um celular fraco. An
 
 ---
 
+## Known limitations (found in the review of PR 7)
+
+- **A quiet tail can hide stutter.** The frame percentiles cover the whole roll, up to the last die read. While one die waits for the 10 s fallback, the many calm frames at the end can pull p95 down, so a "pass" does not mean the start was smooth. Check the worst frame and the roll duration too. Changing the window changes AC 7 and AC 10 and breaks comparison with earlier results, so it needs its own change.
+- **The desktop runner can record frames from a window the system stopped painting.** It does not detect this.
+
+---
+
 ## Requirement Traceability
 
 | Requirement ID | Story | Phase | Status |
