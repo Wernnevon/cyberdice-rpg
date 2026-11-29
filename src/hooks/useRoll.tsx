@@ -20,6 +20,7 @@ function useRollState() {
     (rollId: string, dieId: string, value: number) => dispatch({ type: 'settled', rollId, dieId, value }),
     [],
   );
+  const unsettle = useCallback((rollId: string, dieId: string) => dispatch({ type: 'unsettled', rollId, dieId }), []);
   const clear = useCallback(() => dispatch({ type: 'clear' }), []);
 
   /** Holds the dice of `notation` on the table while the phone is shaken. Returns false when invalid. */
@@ -38,8 +39,8 @@ function useRollState() {
 
   const result = state.active && state.history[0]?.id === state.active.id ? state.history[0] : null;
   return useMemo(
-    () => ({ state, result, roll, play, settle, clear, shake, throwShake, cancelShake }),
-    [state, result, roll, play, settle, clear, shake, throwShake, cancelShake],
+    () => ({ state, result, roll, play, settle, unsettle, clear, shake, throwShake, cancelShake }),
+    [state, result, roll, play, settle, unsettle, clear, shake, throwShake, cancelShake],
   );
 }
 

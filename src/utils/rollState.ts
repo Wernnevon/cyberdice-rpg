@@ -9,6 +9,7 @@ export type RollState = State & { shaking: ActiveRoll | null };
 export type RollAction =
   | { type: 'roll'; active: ActiveRoll }
   | { type: 'settled'; rollId: string; dieId: string; value: number }
+  | { type: 'unsettled'; rollId: string; dieId: string }
   | { type: 'clear' }
   | { type: 'shake'; roll: ActiveRoll }
   | { type: 'throw' }
@@ -26,6 +27,14 @@ export function rollReducer(state: RollState, action: RollAction): RollState {
       const active = { ...a, values: { ...a.values, [action.dieId]: action.value } };
       const done = resolve(a.id, a.notation, a.expr, a.dice, active.values);
       return { ...state, active, history: done ? [done, ...state.history].slice(0, HISTORY_LIMIT) : state.history };
+    }
+    case 'unsettled': { // a read die moved again; a closed roll (every die read) keeps its result
+      const a = state.active;
+      if (!a || a.id !== action.rollId || a.values[action.dieId] === undefined) return state;
+      if (Object.keys(a.values).length === a.dice.length) return state;
+      const values = { ...a.values };
+      delete values[action.dieId];
+      return { ...state, active: { ...a, values } };
     }
     case 'clear':
       return { ...state, history: [] };
