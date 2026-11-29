@@ -4,12 +4,21 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** The measured commit, for the benchmark report. */
+function commit() {
+  try {
+    return execSync('git describe --always --dirty', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'unknown' // a source archive without .git
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // `--mode bench` builds only the benchmark page, apart from the app
   const bench = mode === 'bench'
   return {
     build: bench ? { outDir: 'dist-bench', rollupOptions: { input: 'bench.html' } } : {},
-    define: bench ? { __BENCH_COMMIT__: JSON.stringify(execSync('git describe --always --dirty').toString().trim()) } : {},
+    define: bench ? { __BENCH_COMMIT__: JSON.stringify(commit()) } : {},
     plugins: [
       react(),
       // Self-signed HTTPS so phones on the LAN get a secure context (motion sensor, service worker).

@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "bench": "node scripts/bench.mjs",
-    "bench:phone": "vite build --mode bench && echo 'No celular, abra o endereço Network abaixo + bench.html' && vite preview --mode bench --host",
+    "bench:phone": "vite build --mode bench && echo 'No celular, abra o endereço Network abaixo + bench.html' && vite preview --mode bench --host --port 4180 --strictPort",
     "test": "node --test src/**/*.test.ts",
     "icons": "pwa-assets-generator",
     "sounds": "node scripts/sounds.mjs"

@@ -6,12 +6,17 @@ export function createThemeStore(storage: Parameters<typeof loadTheme>[0]) {
   // Kept in memory, so the choice holds for the session even if storage is blocked.
   let current = loadTheme(storage);
   const listeners = new Set<() => void>();
+  /** Applies a theme without saving it (the benchmark must not change the user's choice). */
+  const apply = (id: ThemeId) => {
+    current = id;
+    listeners.forEach((fn) => fn());
+  };
   return {
     get: (): ThemeId => current,
+    apply,
     set(id: ThemeId) {
-      current = id;
       saveTheme(storage, id);
-      listeners.forEach((fn) => fn());
+      apply(id);
     },
     subscribe(fn: () => void) {
       listeners.add(fn);

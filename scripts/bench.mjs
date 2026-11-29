@@ -122,6 +122,10 @@ try {
   const reports = [];
   for (const rate of THROTTLES) reports.push(await runThrottle(browser, server.resolvedUrls.local[0], rate));
 
+  // the GPU process can crash mid run, and Chrome carries on in software
+  const lost = reports.find((r) => isSoftwareRenderer(r.env.renderer));
+  if (lost) throw new Error(`Software renderer during the ${lost.env.cpuThrottle} run ("${lost.env.renderer}"). Nothing written.`);
+
   // written only once both runs are complete
   mkdirSync(OUT, { recursive: true });
   const name = `desktop-${reports[0].env.date.slice(0, 19).replaceAll(':', '')}-${reports[0].env.commit}`;

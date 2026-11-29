@@ -23,9 +23,9 @@ const params = new URLSearchParams(location.search);
 // ?only=d6-10,d20-100 runs a subset
 const only = params.get('only')?.split(',');
 const scenarios = only ? SCENARIOS.filter((x) => only.includes(x.id)) : SCENARIOS;
-// always set, so a theme saved on this origin never leaks into the numbers
+// always applied, so a theme saved on this origin never leaks into the numbers, and never saved
 const theme = THEMES.find((x) => x.id === params.get('theme'))?.id ?? loadTheme(undefined);
-themeStore.set(theme);
+themeStore.apply(theme);
 for (const { font } of THEMES) document.fonts?.load(`16px '${font}'`).catch(() => {});
 
 /** Read by the desktop runner. */
