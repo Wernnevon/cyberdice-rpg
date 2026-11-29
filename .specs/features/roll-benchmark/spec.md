@@ -16,7 +16,7 @@ Não se sabe como a rolagem se comporta com muitos dados em um celular fraco. An
 | Feature | Reason |
 | ------- | ------ |
 | Identificar e corrigir gargalos | Etapa seguinte, a partir da linha de base |
-| Mudar o limite de 30 dados do app | Usuário: só o benchmark ignora; decidido após as correções |
+| Mudar o limite de dados do app | Decidido à parte, após as correções (ver `dice-limit`: 40) |
 | Benchmark no CI | Precisa de GPU real |
 | Medir a rolagem por agitar | A física depois de lançada é a mesma; o sensor não é reproduzível |
 
@@ -27,7 +27,8 @@ Não se sabe como a rolagem se comporta com muitos dados em um celular fraco. An
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
 | Onde medir | Chrome no desktop com CPU 4x e 6x, e o celular do usuário pela rede local | Escolha do usuário | y |
-| Limite `MAX_BODIES` | Só o benchmark ignora; o app continua com 30 | Escolha do usuário | y |
+| Limite `MAX_BODIES` | Só o benchmark ignora; o app usa o próprio limite (era 30; 40 desde 2026-11-29, `dice-limit`) | Escolha do usuário | y |
+| Comparar medições antigas e novas | Desde `dice-limit`, a mesa é 25% maior com mais de 15 dados, também no benchmark: medições de 25, 50 e 100 dados feitas antes não são comparáveis com as feitas depois | A câmera afastada muda o tamanho dos dados e o quanto se empilham | y |
 | Meta de fluidez | p95 do tempo de quadro ≤ 33,4 ms (33,3 ms de 30 fps mais o arredondamento do vsync) | Usuário escolheu 30 fps estáveis | y |
 | Tipos | d4, d6, d8, d10, d12, d20 sozinhos, mais um sortido | Usuário: todos os 6 tipos | y |
 | O que conta como "um dado" | Um corpo físico; d100 (2 corpos d10) fica fora | O custo é por corpo, e o d10 já é medido | n |
@@ -52,8 +53,8 @@ Não se sabe como a rolagem se comporta com muitos dados em um celular fraco. An
 
 1. The benchmark SHALL run 28 scenarios: 10, 25, 50 and 100 dice for each of d4, d6, d8, d10, d12, d20 and mixed.
 2. WHEN a mixed scenario is built THEN the benchmark SHALL split the count among d4, d6, d8, d10, d12 and d20 so that no two types differ by more than 1, giving the remainder to the types in that order.
-3. WHEN a scenario has more than 30 dice THEN the benchmark SHALL spawn all of them.
-4. The app outside the benchmark SHALL keep rejecting a notation with more than 30 physical dice.
+3. WHEN a scenario has more dice than the app's limit THEN the benchmark SHALL spawn all of them.
+4. The app outside the benchmark SHALL keep rejecting a notation with more physical dice than `MAX_BODIES` (40).
 5. WHEN a scenario runs THEN the benchmark SHALL use the same die components, physics, scene and settle rules as an app roll.
 6. WHEN a scenario runs THEN the benchmark SHALL discard 1 warm-up roll and record 3 rolls, each from launch until every die has a value.
 7. WHEN a recorded roll ends THEN the benchmark SHALL report p50, p95 and worst frame time in ms, average fps, percentage of frames above 33.4 ms, roll duration, draw calls and triangles.
@@ -87,7 +88,7 @@ Não se sabe como a rolagem se comporta com muitos dados em um celular fraco. An
 
 ## Edge Cases
 
-- Cobertos acima: mais de 30 dados, rolagem que não termina, página em segundo plano, renderizador por software.
+- Cobertos acima: mais dados que o limite do app, rolagem que não termina, página em segundo plano, renderizador por software.
 - Remaining implicit dimensions N/A for this scope: ferramenta local, sem login, sem dados persistidos no aparelho.
 
 ---

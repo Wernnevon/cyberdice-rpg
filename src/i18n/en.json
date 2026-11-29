@@ -39,6 +39,8 @@
   "diceUsed": "{n} of {max} dice",
   "limitFull": "limit",
   "limitPct": "d100 takes 2",
+  "limitFullReason": "limit reached: {n} of {max} dice",
+  "limitPctReason": "a d100 takes 2 dice and only 1 slot is left",
   "shortcuts": "SHORTCUTS",
   "howTo": "HOW TO WRITE",
   "pCheck": "check",

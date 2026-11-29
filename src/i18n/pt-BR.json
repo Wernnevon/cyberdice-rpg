@@ -39,6 +39,8 @@
   "diceUsed": "{n} de {max} dados",
   "limitFull": "limite",
   "limitPct": "d100 usa 2",
+  "limitFullReason": "limite atingido: {n} de {max} dados",
+  "limitPctReason": "o d100 usa 2 dados e só resta 1 vaga",
   "shortcuts": "ATALHOS",
   "howTo": "COMO ESCREVER",
   "pCheck": "teste",

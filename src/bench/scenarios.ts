@@ -16,7 +16,7 @@ export const SCENARIOS: Scenario[] = [...TYPES, 'mixed' as const].flatMap((type)
 export const splitMixed = (count: number): DiceTerm[] =>
   TYPES.map((sides, i) => ({ sign: 1, sides, count: Math.floor(count / TYPES.length) + (i < count % TYPES.length ? 1 : 0) }));
 
-/** A roll built past the parser, so the app's 30 dice cap does not apply. */
+/** A roll built past the parser, so the app's dice cap does not apply. */
 export function buildBenchRoll({ type, count }: Scenario): ActiveRoll {
   const terms: DiceTerm[] = type === 'mixed' ? splitMixed(count) : [{ sign: 1, sides: type, count }];
   const expr: Expression = { terms, modifier: 0 };
