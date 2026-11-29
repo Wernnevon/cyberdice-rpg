@@ -88,7 +88,7 @@ As a player with shake-to-roll on, I shake the phone and hear the dice rattle; t
 ## Assumptions & Open Questions
 
 - **No new audio files.** The rattle reuses the four Kenney die samples (short, quiet, pitched up); the whoosh is filtered noise; the tones stay synthesized. Agent default; correct it if you want a recorded dice-shake sample.
-- **Rattle threshold** is lower than today's roll threshold (15 m/s²) and starts at 6 m/s²; both live in named constants and are tuned by ear and hand on a phone.
+- **Rattle threshold** is lower than today's roll threshold (15 m/s²) and starts at 6 m/s² (raised on 2026-11-29, user: "qualquer balanço ta ativando": rattle 12 m/s², roll 22 m/s², still too easy on the phone, so rattle 16 m/s², roll 28 m/s². Force alone never told a shake from moving the phone, user: "o movimento de trocar o celular de lugara ativa". Since 2026-11-29 a shake is 4 jolts above 12 m/s² within 1 s, at least 100 ms apart, each ending only below 8 m/s²; nothing happens before the 4th, and the roll threshold is back to 15 m/s². This replaces "on the first motion above the rattle threshold" in SPL-05.1); both live in named constants and are tuned by ear and hand on a phone.
 - **A shake must reach the roll threshold at least once to roll.** Without it, walking or putting the phone down would roll. Agent default.
 - **Ducking and gain floor values** (30 %, 0.35) are calibration knobs tuned by ear.
 - **Sounds are judged by ear on the user's phone** after the build; tests prove the structure (voices, durations, pitches, routing), not taste.

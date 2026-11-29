@@ -1,14 +1,21 @@
 import { parse } from './dice.ts';
 
 // ponytail: calibration knobs — tune by hand on a phone (m/s² above gravity, ms of calm)
-export const RATTLE_THRESHOLD = 6;
+export const RATTLE_THRESHOLD = 12;
 export const ROLL_THRESHOLD = 15;
+// a shake is repeated jolts: moving the phone gives one to start, one to stop, maybe one to set it down
+export const SHAKE_JOLTS = 4;
+export const SHAKE_WINDOW_MS = 1000; // the jolts must all fit in this span
+export const JOLT_GAP_MS = 100; // closer than this, a noisy sensor is still on the same jolt
+// a jolt only ends below this: a reading that wobbles around the threshold stays one jolt
+export const JOLT_END = 8;
 export const CALM_MS = 300;
 export const STALE_MS = 1000; // a longer gap between samples means the sensor stopped (app in background)
 
 /**
- * Shake-to-roll as a gesture: motion above RATTLE_THRESHOLD rattles; once it stays calm for
- * CALM_MS the gesture ends, with one roll if any motion in it reached ROLL_THRESHOLD.
+ * Shake-to-roll as a gesture. A jolt is the force rising above RATTLE_THRESHOLD. Nothing happens until
+ * SHAKE_JOLTS of them fit in SHAKE_WINDOW_MS; from then on motion above the threshold rattles, and once
+ * it stays calm for CALM_MS the gesture ends, with one roll if any rattle reached ROLL_THRESHOLD.
  * Feed every motion sample; `canRoll` false (dice moving, other view) cancels the gesture, and so
  * does a gap over STALE_MS since the previous sample.
  */
@@ -16,23 +23,35 @@ export function createShakeGesture() {
   let lastAbove: number | null = null;
   let armed = false;
   let lastSample = 0;
+  let jolts: number[] = []; // when each recent jolt began
+  let above = false;
+  const forget = () => {
+    lastAbove = null;
+    armed = false;
+    jolts = [];
+  };
   return (force: number, now: number, canRoll: boolean): 'rattle' | 'roll' | null => {
     const stale = now - lastSample > STALE_MS;
     lastSample = now;
     if (!canRoll || stale) {
-      lastAbove = null;
-      armed = false;
+      forget();
+      above = false;
     }
     if (!canRoll) return null;
     if (force > RATTLE_THRESHOLD) {
+      const last = jolts[jolts.length - 1];
+      if (!above && (last === undefined || now - last >= JOLT_GAP_MS)) jolts.push(now);
+      above = true;
+      jolts = jolts.filter((t) => now - t <= SHAKE_WINDOW_MS);
+      if (lastAbove === null && jolts.length < SHAKE_JOLTS) return null; // not a shake yet
       lastAbove = now;
       if (force > ROLL_THRESHOLD) armed = true;
       return 'rattle';
     }
+    if (force < JOLT_END) above = false;
     if (lastAbove === null || now - lastAbove < CALM_MS) return null;
     const roll = armed;
-    lastAbove = null;
-    armed = false;
+    forget();
     return roll ? 'roll' : null;
   };
 }
@@ -182,7 +201,8 @@ export function createShakeHandler(
     } else if (kind === 'roll') {
       active = false;
       roll();
-    } else if (!allowed || (force <= RATTLE_THRESHOLD && now - lastRattle >= CALM_MS)) {
+    } else if (!allowed || now - lastRattle > STALE_MS || (force <= RATTLE_THRESHOLD && now - lastRattle >= CALM_MS)) {
+      // the STALE_MS case: after a sensor gap the gesture starts over even on a strong sample, so let the dice go
       drop();
     }
   };
