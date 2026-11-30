@@ -7,8 +7,6 @@ export const ROLL_THRESHOLD = 15;
 export const SHAKE_JOLTS = 4;
 export const SHAKE_WINDOW_MS = 1000; // the jolts must all fit in this span
 export const JOLT_GAP_MS = 100; // closer than this, a noisy sensor is still on the same jolt
-// a jolt only ends below this: a reading that wobbles around the threshold stays one jolt
-export const JOLT_END = 8;
 export const CALM_MS = 300;
 export const STALE_MS = 1000; // a longer gap between samples means the sensor stopped (app in background)
 
@@ -29,7 +27,7 @@ export function createShakeGesture() {
     lastAbove = null;
     armed = false;
     jolts = [];
-    above = false; // or the next shake's first jolt would not count after a calm that stayed above JOLT_END
+    above = false;
   };
   return (force: number, now: number, canRoll: boolean): 'rattle' | 'roll' | null => {
     const stale = now - lastSample > STALE_MS;
@@ -46,7 +44,8 @@ export function createShakeGesture() {
       if (force > ROLL_THRESHOLD) armed = true;
       return 'rattle';
     }
-    if (force < JOLT_END) above = false;
+    // any dip under the threshold ends the jolt. A lower bar stopped real shakes, whose force often stays high
+    above = false;
     if (lastAbove === null || now - lastAbove < CALM_MS) return null;
     const roll = armed;
     forget();

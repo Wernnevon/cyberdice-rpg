@@ -1,7 +1,7 @@
 // Derived from .specs/features/sound-polish/spec.md (SPL-05) and shake-animation/spec.md (SHA-01.5, SHA-02.1, SHA-04, SHA-05, SHA-06). Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CALM_MS, JOLT_END, canShakeRoll, createShakeGesture, createShakeHandler, dieMaterial, FLYING, heldVelocity, pushHeld, MAX_IMPULSE, MAX_SPIN, MIN_IMPULSE, PUSH_SPREAD, REVERSE_MS, pushDirection, screenMotion, RATTLE_THRESHOLD, ROLL_THRESHOLD, shakeImpulse, STALE_MS } from './shakeGesture.ts';
+import { CALM_MS, canShakeRoll, createShakeGesture, createShakeHandler, dieMaterial, FLYING, heldVelocity, pushHeld, MAX_IMPULSE, MAX_SPIN, MIN_IMPULSE, PUSH_SPREAD, REVERSE_MS, pushDirection, screenMotion, RATTLE_THRESHOLD, ROLL_THRESHOLD, shakeImpulse, STALE_MS } from './shakeGesture.ts';
 
 const WEAK = (RATTLE_THRESHOLD + ROLL_THRESHOLD) / 2; // rattles, never rolls
 const STRONG = ROLL_THRESHOLD + 1;
@@ -413,12 +413,6 @@ test('jolts from before the app could roll do not count', () => {
   assert.ok(silent(jolts(g, 30, [450])));
 });
 
-test('a sensor wobbling around the threshold after one push never adds up to a shake', () => {
-  const g = createShakeGesture();
-  const samples = Array.from({ length: 40 }, (_, i) => [i <= 6 ? 30 : i % 2 ? 13 : 11, i * 16] as const);
-  assert.ok(silent(samples.map(([f, at]) => g(f, at, true))));
-});
-
 test('held dice are let go when the sensor resumes with a strong sample after a long gap', () => {
   const { calls, handle } = recorder();
   prime((f, t) => handle(f, t, 0, 0));
@@ -431,10 +425,21 @@ test('after a shake that ended just under the threshold, the next one still need
   const g = createShakeGesture();
   prime((f, t) => g(f, t, true));
   assert.equal(g(WEAK, 0, true), 'rattle');
-  // it calms down between JOLT_END and the rattle threshold, never below JOLT_END
-  const almost = (JOLT_END + RATTLE_THRESHOLD) / 2;
+  // it calms down just under the rattle threshold, never much lower
+  const almost = RATTLE_THRESHOLD - 2;
   assert.deepEqual([g(almost, 100, true), g(almost, CALM_MS + 10, true)], [null, null]);
   const next = [500, 650, 800].flatMap((at) => [g(WEAK, at, true), g(CALM, at + 55, true)]);
   assert.ok(next.every((r) => r === null));
   assert.equal(g(WEAK, 950, true), 'rattle');
+});
+
+test('a continuous shake whose force never drops far still adds up to a shake', () => {
+  // a turning wrist keeps part of the force between the two ends of each swing
+  for (const lowest of [9, 11, 11.9]) {
+    const g = createShakeGesture();
+    // 3.5 swings back and forth a second (7 peaks), sampled at 60 Hz for 2 s
+    const reports = Array.from({ length: 120 }, (_, i) =>
+      g(Math.hypot(30 * Math.sin(2 * Math.PI * 3.5 * (i / 60)), lowest * Math.cos(2 * Math.PI * 3.5 * (i / 60))), 5000 + i * (1000 / 60), true));
+    assert.ok(reports.includes('rattle'), `never started with a lowest force of ${lowest}`);
+  }
 });
