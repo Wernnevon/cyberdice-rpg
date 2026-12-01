@@ -7,11 +7,15 @@ export const ROLL_THRESHOLD = 15;
 export const SHAKE_JOLTS = 4;
 export const SHAKE_WINDOW_MS = 1000; // the jolts must all fit in this span
 export const JOLT_GAP_MS = 100; // closer than this, a noisy sensor is still on the same jolt
+// A jolt ends when the force falls under RATTLE_THRESHOLD, or under this share of its own peak: a hard
+// shake sweeps through the low forces too fast for a 60 Hz sensor, and may never read one.
+export const JOLT_DROP = 0.6;
+const JOLT_RISE = 1.15; // after a drop, a reading must climb this much (plus 1 m/s²) over the lowest to start a jolt
 export const CALM_MS = 300;
 export const STALE_MS = 1000; // a longer gap between samples means the sensor stopped (app in background)
 
 /**
- * Shake-to-roll as a gesture. A jolt is the force rising above RATTLE_THRESHOLD. Nothing happens until
+ * Shake-to-roll as a gesture. A jolt is the force rising above RATTLE_THRESHOLD after a real drop. Nothing happens until
  * SHAKE_JOLTS of them fit in SHAKE_WINDOW_MS; from then on motion above the threshold rattles, and once
  * it stays calm for CALM_MS the gesture ends, with one roll if any rattle reached ROLL_THRESHOLD.
  * Feed every motion sample; `canRoll` false (dice moving, other view) cancels the gesture, and so
@@ -22,12 +26,17 @@ export function createShakeGesture() {
   let armed = false;
   let lastSample = 0;
   let jolts: number[] = []; // when each recent jolt began
-  let above = false;
+  // ready: the force has dropped since the last jolt, so the next rise is a new one. valley: its lowest since then
+  let ready = true;
+  let valley = 0;
+  let peak = 0; // highest force of the jolt in progress
   const forget = () => {
     lastAbove = null;
     armed = false;
     jolts = [];
-    above = false;
+    ready = true;
+    valley = 0;
+    peak = 0;
   };
   const gesture = (force: number, now: number, canRoll: boolean): 'rattle' | 'roll' | null => {
     const stale = now - lastSample > STALE_MS;
@@ -35,17 +44,31 @@ export function createShakeGesture() {
     if (!canRoll || stale) forget();
     if (!canRoll) return null;
     if (force > RATTLE_THRESHOLD) {
-      const last = jolts[jolts.length - 1];
-      if (!above && (last === undefined || now - last >= JOLT_GAP_MS)) jolts.push(now);
-      above = true;
+      if (ready) {
+        valley = Math.min(valley, force);
+        const last = jolts[jolts.length - 1];
+        if (force > valley * JOLT_RISE + 1) {
+          // a rise less than JOLT_GAP_MS after the last jolt is still that jolt (a noisy dip), not a new one
+          if (last === undefined || now - last >= JOLT_GAP_MS) jolts.push(now);
+          ready = false;
+          peak = force;
+        }
+      } else {
+        peak = Math.max(peak, force);
+        if (force < peak * JOLT_DROP) {
+          ready = true;
+          valley = force;
+        }
+      }
       jolts = jolts.filter((t) => now - t <= SHAKE_WINDOW_MS);
       if (lastAbove === null && jolts.length < SHAKE_JOLTS) return null; // not a shake yet
       lastAbove = now;
       if (force > ROLL_THRESHOLD) armed = true;
       return 'rattle';
     }
-    // any dip under the threshold ends the jolt. A lower bar stopped real shakes, whose force often stays high
-    above = false;
+    // any dip under the threshold ends the jolt
+    valley = ready ? Math.min(valley, force) : force;
+    ready = true;
     if (lastAbove === null || now - lastAbove < CALM_MS) return null;
     const roll = armed;
     forget();
