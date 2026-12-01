@@ -9,6 +9,8 @@ import { Tray, type Counts } from './components/Tray';
 import { RollProvider, useRoll } from './hooks/useRoll';
 import { useShake } from './hooks/useShake';
 import { canShakeRoll } from './utils/shakeGesture';
+import { debugOn } from './utils/shakeDebug';
+import { ShakeDebug } from './components/ShakeDebug';
 import { t } from './i18n/t';
 import { buildNotation } from './utils/dice';
 import { loadMuted, saveMuted } from './utils/sound';
@@ -133,6 +135,7 @@ function Layout() {
         onRoll={() => doRoll()}
       />
 
+      {debugOn && <ShakeDebug on={shake.on} view={view} rolling={rolling} notation={notation} />}
       {view === 'history' && <History onBack={() => setView('table')} onReroll={(n) => doRoll(n)} />}
       {view === 'themes' && <ThemeScreen onBack={() => setView('table')} />}
       {view === 'formula' && (

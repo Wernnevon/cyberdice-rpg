@@ -443,3 +443,35 @@ test('a continuous shake whose force never drops far still adds up to a shake', 
     assert.ok(reports.includes('rattle'), `never started with a lowest force of ${lowest}`);
   }
 });
+
+test('a hard shake whose force never falls under the threshold still adds up to a shake', () => {
+  // a turning wrist: along the swing the force reaches 60, across it 25, so it never goes below 25
+  const g = createShakeGesture();
+  const reports = Array.from({ length: 90 }, (_, i) => {
+    const s = i / 60;
+    const force = Math.hypot(60 * Math.sin(2 * Math.PI * 3.5 * s), 25 * Math.cos(2 * Math.PI * 3.5 * s));
+    return g(force, 5000 + i * (1000 / 60), true);
+  });
+  assert.ok(reports.includes('rattle'), 'a hard shake with a turning wrist never started');
+});
+
+test('ripple on a hard jolt is not a new jolt, and two hard pushes while moving the phone are not a shake', () => {
+  const ripple = createShakeGesture();
+  const ripples = [60, 52, 58, 50, 57, 51, 59, 52].map((f, i) => ripple(f, i * 17, true));
+  assert.ok(silent(ripples), 'a hard jolt with ripple counted as several');
+  assert.equal(ripple.jolts(), 1);
+  // a real drop (under 60% of the peak) followed by a new rise, 100 ms later, is a second jolt
+  const swing = createShakeGesture();
+  [60, 30, 60].forEach((f, i) => swing(f, i * 110, true));
+  assert.equal(swing.jolts(), 2);
+  // push, brake and set down: three hard pulses, each counted, which is one short of a shake
+  const moved = createShakeGesture();
+  assert.ok(silent(jolts(moved, 80, [0, 350, 700])));
+  assert.equal(moved.jolts(), 3);
+});
+
+test('one jolt with a noisy dip is counted once, not twice', () => {
+  const g = createShakeGesture();
+  [20, 8, 20, 22, 24, 25, 25].forEach((f, i) => g(f, i * 17, true));
+  assert.equal(g.jolts(), 1);
+});
