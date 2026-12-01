@@ -29,7 +29,7 @@ export function createShakeGesture() {
     jolts = [];
     above = false;
   };
-  return (force: number, now: number, canRoll: boolean): 'rattle' | 'roll' | null => {
+  const gesture = (force: number, now: number, canRoll: boolean): 'rattle' | 'roll' | null => {
     const stale = now - lastSample > STALE_MS;
     lastSample = now;
     if (!canRoll || stale) forget();
@@ -51,10 +51,15 @@ export function createShakeGesture() {
     forget();
     return roll ? 'roll' : null;
   };
+  return Object.assign(gesture, { jolts: () => jolts.length });
 }
 
+/** What keeps a shake from rolling, or 'ok': another view, dice of a roll still moving, or no valid roll set up. */
+export const canShakeRollReason = (view: string, rolling: boolean, notation: string) =>
+  view !== 'table' ? 'view' : rolling ? 'rolling' : !parse(notation) ? 'notation' : 'ok';
+
 /** Shake can roll only on the table view, with a valid roll set up, and not while the dice of a roll still move. */
-export const canShakeRoll = (view: string, rolling: boolean, notation: string) => view === 'table' && !rolling && !!parse(notation);
+export const canShakeRoll = (view: string, rolling: boolean, notation: string) => canShakeRollReason(view, rolling, notation) === 'ok';
 
 // ponytail: push size per rattle step, as a speed change in m/s (any die mass), tuned on a phone
 export const MIN_IMPULSE = 22; // crosses the table (~4.7 units of free travel) in about 0.25 s
@@ -207,5 +212,5 @@ export function createShakeHandler(
     gesture(0, 0, false);
     drop();
   };
-  return Object.assign(step, { reset });
+  return Object.assign(step, { reset, jolts: gesture.jolts, active: () => active });
 }

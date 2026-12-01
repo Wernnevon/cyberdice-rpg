@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { shakeRestore } from '../utils/prefs';
 import { createShakeHandler, screenMotion } from '../utils/shakeGesture';
 import { sound } from '../audio/engine';
+import { createSampleLog, debugOn, shakeDebug } from '../utils/shakeDebug';
 
 type IOSMotion = typeof DeviceMotionEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
 
@@ -39,14 +40,30 @@ export function useShake(gesture: Gesture, wanted: boolean, canRoll: () => boole
         sound.rattle(now);
         shakeBus.dispatchEvent(new CustomEvent<ShakePush>('push', { detail: { impulse, dir } }));
       },
-      () => cb.current.roll(),
+      () => (note('threw the dice'), cb.current.roll()),
       () => can.current(),
-      { start: () => cb.current.start(), cancel: () => cb.current.cancel() },
+      {
+        start: () => (note('started: dice held'), cb.current.start()),
+        cancel: () => (note('cancelled: no roll'), cb.current.cancel()),
+      },
     );
+    // diagnostic only (?shake-debug): readings per second, force, jolts and the last event
+    const log = createSampleLog();
+    let shown = 0;
+    const note = (what: string) => debugOn && shakeDebug.set({ last: `${new Date().toLocaleTimeString()} ${what}` });
     const handle = (e: DeviceMotionEvent) => {
       if (document.hidden) return;
       const m = screenMotion(e.acceleration, e.accelerationIncludingGravity, screen.orientation?.angle ?? 0);
-      if (m) step(m.force, performance.now(), m.ax, m.ay);
+      if (!m) return;
+      const now = performance.now();
+      step(m.force, now, m.ax, m.ay);
+      if (debugOn) {
+        log.push(now, m.force);
+        if (now - shown > 100) {
+          shown = now;
+          shakeDebug.set({ ...log.stats(now), jolts: step.jolts(), held: step.active() });
+        }
+      }
     };
     const hide = () => {
       if (document.hidden) step.reset();
